@@ -1,0 +1,10 @@
+.env
+build
+dist
+node_modules
+.idea
+coverage
+logs.*
+share
+.DS_Store
+.serverless
