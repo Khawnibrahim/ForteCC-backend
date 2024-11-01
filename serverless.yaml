@@ -17,6 +17,7 @@ provider:
         - dynamodb:UpdateItem
         - dynamodb:GetItem
         - dynamodb:Query
+        - dynamodb:BatchWriteItem
       Resource:
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}
 
@@ -73,7 +74,6 @@ resources:
     #######################
     #  DYNAMODB TABLE     #
     #######################
-
     TransactionsTable:
       Type: AWS::DynamoDB::Table
       Properties:
@@ -83,43 +83,12 @@ resources:
             AttributeType: S
           - AttributeName: transaction_date
             AttributeType: S
-          - AttributeName: card_number
-            AttributeType: S
-          - AttributeName: company
-            AttributeType: S
-          - AttributeName: category
-            AttributeType: S
         KeySchema:
           - AttributeName: transaction_id
-            KeyType: HASH
+            KeyType: HASH  # Partition Key
           - AttributeName: transaction_date
-            KeyType: RANGE
+            KeyType: RANGE # Sort Key
         BillingMode: PAY_PER_REQUEST
-        GlobalSecondaryIndexes:
-          - IndexName: ByCardNumber
-            KeySchema:
-              - AttributeName: card_number
-                KeyType: HASH
-              - AttributeName: transaction_date
-                KeyType: RANGE
-            Projection:
-              ProjectionType: ALL
-          - IndexName: ByCompanyAndDate
-            KeySchema:
-              - AttributeName: company
-                KeyType: HASH
-              - AttributeName: transaction_date
-                KeyType: RANGE
-            Projection:
-              ProjectionType: ALL
-          - IndexName: ByCategoryAndDate
-            KeySchema:
-              - AttributeName: category
-                KeyType: HASH
-              - AttributeName: transaction_date
-                KeyType: RANGE
-            Projection:
-              ProjectionType: ALL
 
 ##################
 #      OUTPUTS   #
@@ -150,6 +119,7 @@ functions:
           existing: true
     environment:
       TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE}
+    timeout: 240
   
   # Lambda for uploading files to s3
   uploadToS3:
