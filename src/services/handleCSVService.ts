@@ -121,7 +121,7 @@ export class HandleCSVService implements IHandleCSVService {
     const fileContent = await this.streamToString(s3Object.Body as Readable);
     const rows = await this.parseCSV(fileContent);
     console.log(`Parsed ${rows.length} rows from CSV`);
-    await this.processBatch(rows.slice(4));
+    await this.processBatch(rows);
     console.log('All rows processed successfully!');
   }
 }
