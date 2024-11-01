@@ -7,7 +7,7 @@ import {
 } from '../interfaces';
 import {S3Client, PutObjectOutput, GetObjectOutput} from '@aws-sdk/client-s3';
 import {DynamoDBClient, PutItemOutput} from '@aws-sdk/client-dynamodb'; // Import the BatchWriteItemCommand
-import {S3Params, DynamoParams, S3GetParams, DynamoBatchParams} from '../services/params';
+import {S3Params, DynamoParams, S3GetParams, DynamoBatchParams} from './params';
 
 @injectable()
 export class Repository {

@@ -20,7 +20,7 @@ import {
   PutItemCommandFactory,
   GetObjectCommandFactory,
   BatchWriteItemCommandFactory,
-} from './services/paramsFactory';
+} from './repository/paramsFactory';
 
 import {FileUploadService} from './services/uploadService';
 import {Repository} from './repository/repository';

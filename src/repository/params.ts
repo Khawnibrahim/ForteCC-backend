@@ -1,4 +1,4 @@
-import dayjs from 'dayjs'; // Make sure to install dayjs via npm
+import dayjs from 'dayjs';
 
 /**
  * Generates parameters for uploading a file to S3.
