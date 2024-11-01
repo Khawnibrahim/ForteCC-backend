@@ -103,7 +103,7 @@ functions:
           existing: true
     environment:
       TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE}
-    timeout: 60
+    timeout: 15
   # Lambda for uploading files to s3
   uploadToS3:
     handler: dist/src/handler.handleFileUploadToS3
