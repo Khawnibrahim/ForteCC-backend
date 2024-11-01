@@ -1,11 +1,25 @@
-import { PutObjectCommand, PutObjectCommandInput, GetObjectCommand, GetObjectCommandInput } from "@aws-sdk/client-s3";
-import { PutItemCommandInput, PutItemCommand } from "@aws-sdk/client-dynamodb";
-import { injectable } from "tsyringe";
-import { IPutObjectCommandFactory, IPutItemCommandFactory, IGetObjectCommandFactory } from "../interfaces";
+import {
+  PutObjectCommand,
+  PutObjectCommandInput,
+  GetObjectCommand,
+  GetObjectCommandInput,
+} from '@aws-sdk/client-s3';
+import {
+  PutItemCommandInput,
+  PutItemCommand,
+  BatchWriteItemCommandInput,
+  BatchWriteItemCommand,
+} from '@aws-sdk/client-dynamodb';
+import {injectable} from 'tsyringe';
+import {
+  IPutObjectCommandFactory,
+  IPutItemCommandFactory,
+  IGetObjectCommandFactory,
+  IBatchWriteItemCommandFactory,
+} from '../interfaces';
 
 /**
- * <p></p>
- * @public
+ * Factory for creating PutObjectCommand instances.
  */
 @injectable()
 export class PutObjectCommandFactory implements IPutObjectCommandFactory {
@@ -13,9 +27,9 @@ export class PutObjectCommandFactory implements IPutObjectCommandFactory {
     return new PutObjectCommand(params);
   }
 }
+
 /**
- * <p></p>
- * @public
+ * Factory for creating PutItemCommand instances.
  */
 @injectable()
 export class PutItemCommandFactory implements IPutItemCommandFactory {
@@ -23,13 +37,23 @@ export class PutItemCommandFactory implements IPutItemCommandFactory {
     return new PutItemCommand(params);
   }
 }
+
 /**
- * <p></p>
- * @public
+ * Factory for creating GetObjectCommand instances.
  */
 @injectable()
 export class GetObjectCommandFactory implements IGetObjectCommandFactory {
   create(params: GetObjectCommandInput): GetObjectCommand {
     return new GetObjectCommand(params);
+  }
+}
+
+/**
+ * Factory for creating BatchWriteItemCommand instances.
+ */
+@injectable()
+export class BatchWriteItemCommandFactory implements IBatchWriteItemCommandFactory {
+  create(params: BatchWriteItemCommandInput): BatchWriteItemCommand {
+    return new BatchWriteItemCommand(params);
   }
 }

@@ -1,62 +1,82 @@
-import "module-alias/register";
-import "reflect-metadata";
-import { container } from "tsyringe";
+import 'module-alias/register';
+import 'reflect-metadata';
+import {container} from 'tsyringe';
 
-import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
-import { DynamoDBClient, PutItemCommand, PutItemCommandInput } from "@aws-sdk/client-dynamodb";
-import { IS3Client, IPutItemCommandFactory, IPutObjectCommandFactory } from "./interfaces";
-import { PutObjectCommandFactory, PutItemCommandFactory, GetObjectCommandFactory } from "./services/paramsFactory";
-import { FileUploadService } from "./services/uploadService";
-import { IFileUploadService, IRepository, IHandleCSVService, IGetObjectCommandFactory } from "./interfaces";
-import { Repository } from "./repository/repository";
-import { HandleCSVService } from "./services/handleCSVService";
-/**
- * <p></p>
- * @public
- */
-container.registerInstance('S3Client', new S3Client({}))
+import {S3Client} from '@aws-sdk/client-s3';
+import {DynamoDBClient} from '@aws-sdk/client-dynamodb';
 
-/**
- * <p></p>
- * @public
- */
-container.registerInstance('DynamoClient', new DynamoDBClient({}))
+import {
+  IPutObjectCommandFactory,
+  IFileUploadService,
+  IPutItemCommandFactory,
+  IRepository,
+  IHandleCSVService,
+  IGetObjectCommandFactory,
+  IBatchWriteItemCommandFactory,
+} from './interfaces';
 
-/**
- * <p></p>
- * @public
- */
-container.register(IPutObjectCommandFactory, { useClass: PutObjectCommandFactory });
+import {
+  PutObjectCommandFactory,
+  PutItemCommandFactory,
+  GetObjectCommandFactory,
+  BatchWriteItemCommandFactory,
+} from './services/paramsFactory';
+
+import {FileUploadService} from './services/uploadService';
+import {Repository} from './repository/repository';
+import {HandleCSVService} from './services/handleCSVService';
 
 /**
- * <p></p>
- * @public
+ * Registers the S3 client as a dependency.
  */
-container.register(IPutItemCommandFactory, { useClass: PutItemCommandFactory });
+container.registerInstance('S3Client', new S3Client({}));
 
 /**
- * <p></p>
- * @public
+ * Registers the DynamoDB client as a dependency.
  */
-container.register(IGetObjectCommandFactory, { useClass: GetObjectCommandFactory });
+container.registerInstance('DynamoClient', new DynamoDBClient({}));
 
 /**
- * <p></p>
- * @public
+ * Registers the PutObjectCommandFactory as a dependency.
  */
-container.register(IFileUploadService, { useClass: FileUploadService });
+container.register(IPutObjectCommandFactory, {useClass: PutObjectCommandFactory});
 
 /**
- * <p></p>
- * @public
+ * Registers the PutItemCommandFactory as a dependency.
  */
-container.register(IHandleCSVService, { useClass: HandleCSVService });
+container.register(IPutItemCommandFactory, {useClass: PutItemCommandFactory});
 
 /**
- * <p></p>
- * @public
+ * Registers the GetObjectCommandFactory as a dependency.
  */
-container.register(IRepository, { useClass: Repository });
+container.register(IGetObjectCommandFactory, {useClass: GetObjectCommandFactory});
 
-export const fileUploadService: IFileUploadService = container.resolve<IFileUploadService>(FileUploadService);
-export const handleCSVService: IHandleCSVService = container.resolve<IHandleCSVService>(HandleCSVService);
+/**
+ * Registers the BatchWriteItemCommandFactory as a dependency.
+ */
+container.register(IBatchWriteItemCommandFactory, {useClass: BatchWriteItemCommandFactory});
+
+/**
+ * Registers the FileUploadService as a dependency.
+ */
+container.register(IFileUploadService, {useClass: FileUploadService});
+
+/**
+ * Registers the HandleCSVService as a dependency.
+ */
+container.register(IHandleCSVService, {useClass: HandleCSVService});
+
+/**
+ * Registers the Repository as a dependency.
+ */
+container.register(IRepository, {useClass: Repository});
+
+/**
+ * Resolves the FileUploadService from the container.
+ */
+export const fileUploadService: IFileUploadService = container.resolve(IFileUploadService);
+
+/**
+ * Resolves the HandleCSVService from the container.
+ */
+export const handleCSVService: IHandleCSVService = container.resolve(IHandleCSVService);

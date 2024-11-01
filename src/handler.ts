@@ -1,39 +1,37 @@
-import "module-alias/register";
-import "reflect-metadata";
-import { container } from "tsyringe";
-import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
-import { S3Client } from "@aws-sdk/client-s3";
-import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { PutObjectCommandFactory } from './services/paramsFactory';
-import { IFileUploadService, IHandleCSVService } from "./interfaces";
-import { FileUploadService } from "./services/uploadService";
-import { HandleCSVService } from "./services/handleCSVService";
-import { fileUploadService, handleCSVService } from "./main";
+import 'module-alias/register';
+import 'reflect-metadata';
+import {APIGatewayProxyEvent, APIGatewayProxyResult} from 'aws-lambda';
+import {fileUploadService, handleCSVService} from './main';
+import {createSuccessResponse, createErrorResponse} from './response';
 
-
-
-export const handleFileUploadToS3 = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
+/**
+ * Lambda handler for file upload to S3.
+ *
+ * @param event The APIGatewayProxyEvent object containing the request data.
+ * @returns A Promise that resolves to an APIGatewayProxyResult object with the response.
+ */
+export const handleFileUploadToS3 = async (
+  event: APIGatewayProxyEvent,
+): Promise<APIGatewayProxyResult> => {
   try {
-      const result = await fileUploadService.uploadFileToS3(event.body);
-      return {statusCode: 200,body: JSON.stringify(result)};
+    const result = await fileUploadService.uploadFileToS3(event.body);
+    return createSuccessResponse(200, result);
   } catch (err) {
-    console.error(err);  
-    return {
-      statusCode: 500,
-      body: JSON.stringify({ error: err })
-    };
+    console.error(err);
+    return createErrorResponse(500, err);
   }
 };
 
-export const handleS3Event = async (event: any): Promise<void> => { // Use `any` for S3 event
-
+/**
+ * Lambda handler for processing S3 events.
+ *
+ * @param event The S3 event data received by the Lambda function.
+ * @returns A Promise that resolves when the processing is complete.
+ */
+export const handleS3Event = async (event: any): Promise<void> => {
   try {
-    // Extract the bucket name and object key from the S3 event
-    const bucketName = event.Records[0].s3.bucket.name;
     const objectKey = decodeURIComponent(event.Records[0].s3.object.key.replace(/\+/g, ' '));
-    // Call the processS3Event method with the necessary parameters
-    const result = await handleCSVService.processS3Event(objectKey);
-    console.log('Processing result:', result);
+    await handleCSVService.processS3Event(objectKey);
   } catch (err) {
     console.error('Error processing S3 event:', err);
     throw new Error('Failed to process S3 event');

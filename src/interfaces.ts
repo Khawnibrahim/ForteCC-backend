@@ -1,138 +1,213 @@
-import { PutObjectCommandInput, PutObjectCommandOutput, PutObjectCommand, GetObjectCommand, GetObjectCommandInput } from "@aws-sdk/client-s3";
-import { PutItemCommand, PutItemCommandInput, GetItemCommandInput, PutItemCommandOutput, GetItemCommandOutput } from "@aws-sdk/client-dynamodb";
+import {
+  PutObjectCommandInput,
+  PutObjectCommandOutput,
+  PutObjectCommand,
+  GetObjectCommand,
+  GetObjectCommandInput,
+  GetObjectOutput,
+} from '@aws-sdk/client-s3';
+
+import {
+  PutItemCommand,
+  PutItemCommandInput,
+  GetItemCommandInput,
+  PutItemCommandOutput,
+  GetItemCommandOutput,
+  BatchWriteItemCommandInput,
+  BatchWriteItemCommand,
+} from '@aws-sdk/client-dynamodb';
 
 /**
- * <p></p>
- * @symbol
+ * Symbol for the S3 client.
  */
-export const IS3Client = Symbol("IS3Client");
+export const IS3Client = Symbol('IS3Client');
+
 /**
- * <p></p>
- * @symbol
+ * Symbol for the DynamoDB client.
  */
-export const IDynamoClient = Symbol("IDynamoClient");
+export const IDynamoClient = Symbol('IDynamoClient');
+
 /**
- * <p></p>
- * @symbol
+ * Factory for creating PutObjectCommand instances.
  */
-export const IPutObjectCommandFactory = Symbol("IPutObjectCommandFactory");
+export const IPutObjectCommandFactory = Symbol('IPutObjectCommandFactory');
+
 /**
- * <p></p>
- * @symbol
+ * Service for handling file uploads to S3.
  */
-export const IFileUploadService = Symbol("IFileUploadService");
+export const IFileUploadService = Symbol('IFileUploadService');
+
 /**
- * <p></p>
- * @symbol
+ * Factory for creating PutItemCommand instances.
  */
-export const IPutItemCommandFactory = Symbol("IPutItemCommandFactory");
+export const IPutItemCommandFactory = Symbol('IPutItemCommandFactory');
+
 /**
- * <p></p>
- * @symbol
+ * Repository interface.
  */
-export const IRepository = Symbol("IRepository");
+export const IRepository = Symbol('IRepository');
+
 /**
- * <p></p>
- * @symbol
+ * Service for handling CSV file processing.
  */
-export const IHandleCSVService = Symbol("IHandleCSVService");
+export const IHandleCSVService = Symbol('IHandleCSVService');
+
 /**
- * <p></p>
- * @symbol
+ * Factory for creating GetObjectCommand instances.
  */
-export const IGetObjectCommandFactory = Symbol("IGetObjectCommandFactory");
+export const IGetObjectCommandFactory = Symbol('IGetObjectCommandFactory');
+
 /**
- * <p></p>
- * @public
+ * Factory for creating BatchWriteItemCommand instances.
+ */
+export const IBatchWriteItemCommandFactory = Symbol('IBatchWriteItemCommandFactory');
+
+/**
+ * Factory for creating PutObjectCommand instances.
+ */
+export interface IPutObjectCommandFactory {
+  create(params: PutObjectCommandInput): PutObjectCommand;
+}
+
+/**
+ * Factory for creating PutItemCommand instances.
+ */
+export interface IPutItemCommandFactory {
+  create(params: PutItemCommandInput): PutItemCommand;
+}
+
+/**
+ * Factory for creating GetObjectCommand instances.
+ */
+export interface IGetObjectCommandFactory {
+  create(params: GetObjectCommandInput): GetObjectCommand;
+}
+
+/**
+ * Factory for creating BatchWriteItemCommand instances.
+ */
+export interface IBatchWriteItemCommandFactory {
+  create(params: BatchWriteItemCommandInput): BatchWriteItemCommand;
+}
+
+/**
+ * Interface for S3 client operations.
  */
 export interface IS3Client {
+  /**
+   * Uploads an object to S3.
+   *
+   * @param params - Parameters for the PutObjectCommand.
+   * @returns A Promise that resolves to the PutObjectCommandOutput.
+   */
   uploadFile(params: PutObjectCommandInput): Promise<PutObjectCommandOutput>;
 }
 
 /**
- * <p></p>
- * @public
+ * Interface for DynamoDB client operations.
  */
 export interface IDynamoClient {
-    putItem(params: PutItemCommandInput): Promise<PutItemCommandOutput>;
-    getItem(params: GetItemCommandInput): Promise<GetItemCommandOutput>;
-    // Add other methods as needed
+  /**
+   * Puts an item into a DynamoDB table.
+   *
+   * @param params - Parameters for the PutItemCommand.
+   * @returns A Promise that resolves to the PutItemCommandOutput.
+   */
+  putItem(params: PutItemCommandInput): Promise<PutItemCommandOutput>;
+
+  /**
+   * Gets an item from a DynamoDB table.
+   *
+   * @param params - Parameters for the GetItemCommand.
+   * @returns A Promise that resolves to the GetItemCommandOutput.
+   */
+  getItem(params: GetItemCommandInput): Promise<GetItemCommandOutput>;
+
+  // Add other methods as needed
 }
 
 /**
- * <p></p>
- * @public
- */
-export interface IPutObjectCommandFactory {
-    create: (params: PutObjectCommandInput) => PutObjectCommand;
-}
-
-/**
- * <p></p>
- * @public
- */
-export interface IPutItemCommandFactory {
-    create: (params: PutItemCommandInput) => PutItemCommand;
-}
-
-/**
- * <p></p>
- * @public
- */
-export interface IGetObjectCommandFactory {
-    create: (params: GetObjectCommandInput) => GetObjectCommand;
-}
-
-/**
- * <p></p>
- * @public
+ * Service for handling file uploads to S3.
  */
 export interface IFileUploadService {
-    /**
-     * Upload file to S3 bucket
-     */
-    uploadFileToS3(fileData: any):  Promise<PutObjectCommandOutput>;
+  /**
+   * Uploads a file to S3.
+   *
+   * @param fileData - The file data to upload.
+   * @returns A Promise that resolves to the PutObjectCommandOutput.
+   */
+  uploadFileToS3(fileData: any): Promise<PutObjectCommandOutput>;
 }
 
 /**
- * <p></p>
- * @public
+ * Service for handling CSV file processing.
  */
 export interface IHandleCSVService {
-    processS3Event(event: any): Promise<any>
+  /**
+   * Processes an S3 event.
+   *
+   * @param event - The S3 event.
+   * @returns A Promise that resolves when the processing is complete.
+   */
+  processS3Event(event: any): Promise<void>;
 }
 
 /**
- * <p></p>
- * @public
+ * Repository interface for interacting with S3 and DynamoDB.
  */
 export interface IRepository {
-    /**
-     * Upload file to S3 bucket
-     */
-    uploadObject(body: any): Promise<PutObjectCommandOutput>;
-    writeItem(item: any): Promise<any>;
-    getObject(key: any): Promise<any>;
-    // deleteObject(): 
+  /**
+   * Uploads an object to S3.
+   *
+   * @param body - The object body to upload.
+   * @returns A Promise that resolves to the PutObjectCommandOutput.
+   */
+  uploadObject(body: any): Promise<PutObjectCommandOutput>;
 
-    // writeItem():
+  /**
+   * Writes an item to DynamoDB.
+   *
+   * @param item - The item to write.
+   * @returns A Promise that resolves to the PutItemCommandOutput.
+   */
+  writeItem(item: any): Promise<PutItemCommandOutput>;
 
-    // updateItem():
+  /**
+   * Gets an object from S3.
+   *
+   * @param key - The object key.
+   * @returns A Promise that resolves to the GetObjectOutput.
+   */
+  getObject(key: any): Promise<GetObjectOutput>;
 
-    // deleteItem():
+  /**
+   * Writes a batch of items to DynamoDB.
+   *
+   * @param items - The items to write.
+   * @returns A Promise that resolves when the batch write is complete.
+   */
+  batchWrite(items: any[]): Promise<void>;
+
+  // ... other methods ...
 }
 
 /**
- * <p></p>
- * @public
+ * Handler interface.
  */
 export interface IHandler {
-    /**
-     * Handler function for FileUploadService
-     */
-    handleFileUploadToS3(fileData: any): Promise<any>;
-    /**
-     * Handler function for invoking parseCSVFile
-     */
-    handleS3Event(file: any): Promise<any>;
+  /**
+   * Handles file uploads to S3.
+   *
+   * @param fileData - The file data to upload.
+   * @returns A Promise that resolves when the upload is complete.
+   */
+  handleFileUploadToS3(fileData: any): Promise<void>;
+
+  /**
+   * Handles S3 events.
+   *
+   * @param file - The S3 event.
+   * @returns A Promise that resolves when the event is processed.
+   */
+  handleS3Event(file: any): Promise<void>;
 }
