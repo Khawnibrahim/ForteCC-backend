@@ -41,10 +41,6 @@ resources:
       Properties:
         BucketName: ${self:provider.environment.BUCKET_NAME}
         AccessControl: Private
-        LifecycleConfiguration: # Optional: Cleanup after 30 days
-          Rules:
-            - ExpirationInDays: 30
-              Status: Enabled
     ##########################
     #     S3 BUCKET POLICY   #
     ##########################
@@ -107,7 +103,7 @@ functions:
           existing: true
     environment:
       TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE}
-    timeout: 240
+    timeout: 60
   # Lambda for uploading files to s3
   uploadToS3:
     handler: dist/src/handler.handleFileUploadToS3
