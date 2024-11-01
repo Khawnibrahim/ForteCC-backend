@@ -20,7 +20,6 @@ provider:
         - dynamodb:BatchWriteItem
       Resource:
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}
-
     # Permissions for S3
     - Effect: Allow
       Action:
@@ -29,18 +28,14 @@ provider:
         - s3:DeleteObject
       Resource:
         - arn:aws:s3:::${self:provider.environment.BUCKET_NAME}/*
-
 ################
 #   RESOURCES  #
 ################
-
 resources:
   Resources:
-
     #########################
     #      S3 BUCKET        #
     #########################
-
     FileUploadBucket:
       Type: AWS::S3::Bucket
       Properties:
@@ -50,11 +45,9 @@ resources:
           Rules:
             - ExpirationInDays: 30
               Status: Enabled
-
     ##########################
     #     S3 BUCKET POLICY   #
     ##########################
-
     BucketPolicy:
       Type: AWS::S3::BucketPolicy
       Properties:
@@ -70,7 +63,6 @@ resources:
                 - s3:PutObject
                 - s3:DeleteObject
               Resource: arn:aws:s3:::${self:provider.environment.BUCKET_NAME}/*
-
     #######################
     #  DYNAMODB TABLE     #
     #######################
@@ -89,11 +81,9 @@ resources:
           - AttributeName: transaction_date
             KeyType: RANGE # Sort Key
         BillingMode: PAY_PER_REQUEST
-
 ##################
 #      OUTPUTS   #
 ##################
-
   Outputs:
     FileUploadBucketName:
       Value: !Ref FileUploadBucket
@@ -103,11 +93,9 @@ resources:
       Value: !Ref TransactionsTable
       Export:
         Name: TransactionsTableName
-
 #############################
 #       LAMBDA FUNCTIONS    #
 #############################
-
 functions:
   # Lambda for CSV file content parsing
   processCsvFile:
@@ -120,7 +108,6 @@ functions:
     environment:
       TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE}
     timeout: 240
-  
   # Lambda for uploading files to s3
   uploadToS3:
     handler: dist/src/handler.handleFileUploadToS3
@@ -136,6 +123,5 @@ functions:
             allowCredentials: false
     environment:
       BUCKET_NAME: ${self:provider.environment.BUCKET_NAME}
-
 plugins:
   - serverless-offline
