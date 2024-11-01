@@ -1,6 +1,5 @@
 import {inject, injectable} from 'tsyringe';
-import {IS3Client, IDynamoClient} from '../interfaces';
-import {S3Client, PutObjectCommandOutput} from '@aws-sdk/client-s3';
+import {PutObjectCommandOutput} from '@aws-sdk/client-s3';
 import {IFileUploadService} from '../interfaces';
 import {IRepository} from '../interfaces';
 
