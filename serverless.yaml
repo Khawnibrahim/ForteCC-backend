@@ -1,4 +1,4 @@
-service: accounting-ccp-parser-service
+service: accounting-ccp-parser
 
 provider:
   name: aws
