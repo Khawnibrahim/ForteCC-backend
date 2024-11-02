@@ -1,10 +1,10 @@
-service: service-accounting-ccp
+service: accounting-ccp-infra
 
 provider:
   name: aws
   runtime: nodejs18.x
   region: us-east-1
-  stackName: service-accounting-ccp-stack
+  stackName: stack-accounting-ccp
   environment:
     BUCKET_NAME: ${self:provider.stackName}-bucket-${opt:stage, 'dev'}
     TRANSACTIONS_TABLE: Transactions
