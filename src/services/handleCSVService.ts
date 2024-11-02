@@ -62,12 +62,7 @@ export class HandleCSVService implements IHandleCSVService {
    * @param batch An array of objects representing the batch of items to write.
    */
   private async processBatchChunk(batch: object[]) {
-    try {
-      console.log('Processing batch:', batch);
-      await this.repository.batchWrite(batch);
-    } catch (error) {
-      console.error(`Failed to process batch:`, error);
-    }
+    await this.repository.batchWrite(batch);
   }
 
   /**
@@ -80,10 +75,10 @@ export class HandleCSVService implements IHandleCSVService {
     const batchSize = 25;
     for (let i = 0; i < items.length; i += batchSize) {
       const batch = items.slice(i, i + batchSize);
-      console.log(`Processing batch: ${i + 1} to ${Math.min(i + batchSize, items.length)}`);
+      console.info(`Processing batch: ${i + 1} to ${Math.min(i + batchSize, items.length)}`);
       await this.processBatchChunk(batch);
     }
-    console.log('All rows processed successfully!');
+    console.info('Batch rows processed successfully!');
   }
 
   /**
@@ -117,11 +112,15 @@ export class HandleCSVService implements IHandleCSVService {
    * @param key The S3 object key of the CSV file.
    */
   async processS3Event(key: string) {
+    console.info(`object retrieval initiated`);
     const s3Object = await this.repository.getObject(key);
+    console.info(`converting object stream to string`);
     const fileContent = await this.streamToString(s3Object.Body as Readable);
+    console.info(`parsing rows from csv`);
     const rows = await this.parseCSV(fileContent);
-    console.log(`Parsed ${rows.length} rows from CSV`);
+    console.info(`Parsed ${rows.length} rows from CSV`);
+    console.info(`Batch processing initiated`);
     await this.processBatch(rows);
-    console.log('All rows processed successfully!');
+    console.info('All rows processed successfully!');
   }
 }

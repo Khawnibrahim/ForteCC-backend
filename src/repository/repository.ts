@@ -28,9 +28,14 @@ export class Repository {
    * @returns {Promise<GetObjectOutput>} - A Promise that resolves to the retrieved object.
    */
   async getObject(key: string): Promise<GetObjectOutput> {
-    const params = S3GetParams(key);
-    const command = this.getObjectCommandFactory.create(params);
-    return await this.s3Client.send(command);
+    try {
+      const params = S3GetParams(key);
+      const command = this.getObjectCommandFactory.create(params);
+      console.info(`retrieving the object now...`);
+      return await this.s3Client.send(command);
+    } catch (err) {
+      throw new Error(`Error while trying to get object from s3: ${err.message}`);
+    }
   }
 
   /**
@@ -40,9 +45,14 @@ export class Repository {
    * @returns {Promise<PutObjectOutput>} - A Promise that resolves to the upload result.
    */
   async uploadObject(body: any): Promise<PutObjectOutput> {
-    const params = S3Params(body);
-    const command = this.putObjectCommandFactory.create(params);
-    return await this.s3Client.send(command);
+    try {
+      const params = S3Params(body);
+      const command = this.putObjectCommandFactory.create(params);
+      console.info(`uploading the object now...`);
+      return await this.s3Client.send(command);
+    } catch (err) {
+      throw new Error(`Error while trying to upload object: ${err.message}`);
+    }
   }
 
   /**
@@ -61,9 +71,14 @@ export class Repository {
    * @returns {Promise<PutItemOutput>} - A Promise that resolves to the write result.
    */
   async writeItem(item: any): Promise<PutItemOutput> {
-    const params = DynamoParams(item);
-    const command = this.putItemCommandFactory.create(params);
-    return await this.dynamoClient.send(command);
+    try {
+      const params = DynamoParams(item);
+      const command = this.putItemCommandFactory.create(params);
+      console.info(`inserting the batch now...`);
+      return await this.dynamoClient.send(command);
+    } catch (err) {
+      throw new Error(`Error while trying to write Item: ${err.message}`);
+    }
   }
 
   /**
@@ -73,11 +88,15 @@ export class Repository {
    * @returns {Promise<void>} - A Promise that resolves when the batch write is complete.
    */
   async batchWrite(items: any[]): Promise<void> {
-    const params = DynamoBatchParams(items);
-    const command = this.batchWriteItemCommandFactory.create(params);
-    console.log('Sending batch write command...');
-    await this.dynamoClient.send(command);
-    console.log('Batch write completed successfully.');
+    try {
+      const params = DynamoBatchParams(items);
+      const command = this.batchWriteItemCommandFactory.create(params);
+      console.log('Sending batch write command...');
+      await this.dynamoClient.send(command);
+      console.log('Batch write completed successfully.');
+    } catch (err) {
+      throw new Error(`Error while trying to write batch Items: ${err.message}`);
+    }
   }
 
   /**

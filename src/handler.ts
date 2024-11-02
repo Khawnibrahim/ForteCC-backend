@@ -17,8 +17,8 @@ export const handleFileUploadToS3 = async (
     const result = await fileUploadService.uploadFileToS3(event.body);
     return createSuccessResponse(200, result);
   } catch (err) {
-    console.error(err);
-    return createErrorResponse(500, err);
+    console.error(`Error processing file upload to s3`);
+    return createErrorResponse(500, err.message);
   }
 };
 
@@ -34,6 +34,5 @@ export const handleS3Event = async (event: any): Promise<void> => {
     await handleCSVService.processS3Event(objectKey);
   } catch (err) {
     console.error('Error processing S3 event:', err);
-    throw new Error('Failed to process S3 event');
   }
 };
