@@ -1,4 +1,6 @@
 import dayjs from 'dayjs';
+import {PutObjectCommandInput, GetObjectCommandInput} from '@aws-sdk/client-s3';
+import {PutItemCommandInput, BatchWriteItemCommandInput} from '@aws-sdk/client-dynamodb';
 
 /**
  * Generates parameters for uploading a file to S3.
@@ -6,7 +8,7 @@ import dayjs from 'dayjs';
  * @param {File} file The file to upload.
  * @returns {PutObjectCommandInput} An object containing the S3 upload parameters.
  */
-export const S3Params = (file) => {
+export const S3Params = (file): PutObjectCommandInput => {
   const dateKey = dayjs().format('YY-MM-DD'); // Format the date as yy-mm-dd
   return {
     Bucket: 'accounting-ccp-bucket-dev',
@@ -21,7 +23,7 @@ export const S3Params = (file) => {
  * @param {string} key The S3 object key.
  * @returns {GetObjectCommandInput} An object containing the S3 get parameters.
  */
-export const S3GetParams = (key) => ({
+export const S3GetParams = (key: string): GetObjectCommandInput => ({
   Bucket: 'accounting-ccp-bucket-dev',
   Key: key,
 });
@@ -34,7 +36,7 @@ export const S3GetParams = (key) => ({
  * @param {object} item The item to put into the table.
  * @returns {PutItemCommandInput} An object containing the DynamoDB put parameters.
  */
-export const DynamoParams = (item) => ({
+export const DynamoParams = (item): PutItemCommandInput => ({
   TableName: 'Transactions',
   Item: item,
 });
@@ -45,7 +47,7 @@ export const DynamoParams = (item) => ({
  * @param {object[]} items An array of items to write to the table.
  * @returns {BatchWriteItemCommandInput} An object containing the DynamoDB batch write parameters.
  */
-export const DynamoBatchParams = (items) => ({
+export const DynamoBatchParams = (items): BatchWriteItemCommandInput => ({
   RequestItems: {
     Transactions: items.map((item) => ({
       PutRequest: {

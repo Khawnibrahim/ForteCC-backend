@@ -61,7 +61,7 @@ export class HandleCSVService implements IHandleCSVService {
    *
    * @param batch An array of objects representing the batch of items to write.
    */
-  private async processBatchChunk(batch: object[]) {
+  private async processBatchChunk(batch: object[]): Promise<void> {
     await this.repository.batchWrite(batch);
   }
 
@@ -70,7 +70,7 @@ export class HandleCSVService implements IHandleCSVService {
    *
    * @param rows An array of objects representing the parsed CSV rows.
    */
-  private async processBatch(rows: Record<string, string>[]) {
+  private async processBatch(rows: Record<string, string>[]): Promise<void> {
     const items = this.prepareBatchItems(rows.slice(4)); // Skip headers and prepare batch items
     const batchSize = 25;
     for (let i = 0; i < items.length; i += batchSize) {
@@ -111,7 +111,7 @@ export class HandleCSVService implements IHandleCSVService {
    *
    * @param key The S3 object key of the CSV file.
    */
-  async processS3Event(key: string) {
+  async processS3Event(key: string): Promise<void> {
     console.info(`object retrieval initiated`);
     const s3Object = await this.repository.getObject(key);
     console.info(`converting object stream to string`);
