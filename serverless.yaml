@@ -5,7 +5,6 @@ provider:
   runtime: nodejs18.x
   region: us-east-1
   stackName: accounting-ccp
-  profile: 846365041524_AdministratorAccess
   environment:
     BUCKET_NAME: ${self:provider.stackName}-bucket-${opt:stage, 'dev'}
     TRANSACTIONS_TABLE: Transactions
