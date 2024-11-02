@@ -11,7 +11,7 @@ import {PutItemCommandInput, BatchWriteItemCommandInput} from '@aws-sdk/client-d
 export const S3Params = (file): PutObjectCommandInput => {
   const dateKey = dayjs().format('YY-MM-DD'); // Format the date as yy-mm-dd
   return {
-    Bucket: 'accounting-ccp-bucket-dev',
+    Bucket: 'stack-accounting-ccp-bucket-dev',
     Key: `${dateKey}_transactions.csv`, // Use the formatted date in the key
     Body: file,
   };
@@ -24,7 +24,7 @@ export const S3Params = (file): PutObjectCommandInput => {
  * @returns {GetObjectCommandInput} An object containing the S3 get parameters.
  */
 export const S3GetParams = (key: string): GetObjectCommandInput => ({
-  Bucket: 'accounting-ccp-bucket-dev',
+  Bucket: 'stack-accounting-ccp-bucket-dev',
   Key: key,
 });
 
