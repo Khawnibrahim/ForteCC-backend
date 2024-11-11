@@ -74,7 +74,7 @@ export class Repository {
     try {
       const params = DynamoParams(item);
       const command = this.putItemCommandFactory.create(params);
-      console.info(`inserting the batch now...`);
+      console.info(`inserting the item now...`);
       return await this.dynamoClient.send(command);
     } catch (err) {
       throw new Error(`Error while trying to write Item: ${err.message}`);
