@@ -1,9 +1,9 @@
 import 'module-alias/register';
 import 'reflect-metadata';
 import {container} from 'tsyringe';
-
 import {S3Client} from '@aws-sdk/client-s3';
 import {DynamoDBClient} from '@aws-sdk/client-dynamodb';
+import {SESClient} from '@aws-sdk/client-ses';
 
 import {
   IPutObjectCommandFactory,
@@ -12,7 +12,15 @@ import {
   IRepository,
   IHandleCSVService,
   IGetObjectCommandFactory,
+  IPatchItemCommandFactory,
   IBatchWriteItemCommandFactory,
+  IDynamoQueryParamsFactory,
+  IDynamoQueryWithIndexParamsFactory,
+  ICardMappingService,
+  INotificationsService,
+  ISESCommandFactory,
+  IScanCommandFactory,
+  IReceiptsService,
 } from './interfaces';
 
 import {
@@ -20,11 +28,24 @@ import {
   PutItemCommandFactory,
   GetObjectCommandFactory,
   BatchWriteItemCommandFactory,
+  PatchItemCommandFactory,
+  DynamoQueryWithIndexParamsFactory,
+  DynamoQueryParamsFactory,
+  SESCommandFactory,
+  ScanCommandFactory,
 } from './repository/paramsFactory';
 
 import {FileUploadService} from './services/uploadService';
 import {Repository} from './repository/repository';
 import {HandleCSVService} from './services/handleCSVService';
+import {CardMappingService} from './services/cardMappingService';
+import {NotificationsService} from './services/notificationsService';
+import {ReceiptsService} from './services/receiptsService';
+
+/**
+ * Registers the S3 client as a dependency.
+ */
+container.registerInstance('SESClient', new SESClient({}));
 
 /**
  * Registers the S3 client as a dependency.
@@ -57,6 +78,33 @@ container.register(IGetObjectCommandFactory, {useClass: GetObjectCommandFactory}
 container.register(IBatchWriteItemCommandFactory, {useClass: BatchWriteItemCommandFactory});
 
 /**
+ * Registers the PatchItemCommandFactory as a dependency.
+ */
+container.register(IPatchItemCommandFactory, {useClass: PatchItemCommandFactory});
+
+/**
+ * Registers the ScanCommandFactory as a dependency.
+ */
+container.register(IScanCommandFactory, {useClass: ScanCommandFactory});
+
+/**
+ * Registers the DynamoQueryParamsFactory as a dependency.
+ */
+container.register(IDynamoQueryParamsFactory, {useClass: DynamoQueryParamsFactory});
+
+/**
+ * Registers the DynamoQueryWithIndexParamsFactory as a dependency.
+ */
+container.register(IDynamoQueryWithIndexParamsFactory, {
+  useClass: DynamoQueryWithIndexParamsFactory,
+});
+
+/**
+ * Registers the SESCommandFactory as a dependency.
+ */
+container.register(ISESCommandFactory, {useClass: SESCommandFactory});
+
+/**
  * Registers the FileUploadService as a dependency.
  */
 container.register(IFileUploadService, {useClass: FileUploadService});
@@ -65,6 +113,21 @@ container.register(IFileUploadService, {useClass: FileUploadService});
  * Registers the HandleCSVService as a dependency.
  */
 container.register(IHandleCSVService, {useClass: HandleCSVService});
+
+/**
+ * Registers the ReceiptsService as a dependency.
+ */
+container.register(IReceiptsService, {useClass: ReceiptsService});
+
+/**
+ * Registers the CardMappingService as a dependency.
+ */
+container.register(ICardMappingService, {useClass: CardMappingService});
+
+/**
+ * Registers the NotificationsService as a dependency.
+ */
+container.register(INotificationsService, {useClass: NotificationsService});
 
 /**
  * Registers the Repository as a dependency.
@@ -80,3 +143,18 @@ export const fileUploadService: IFileUploadService = container.resolve(IFileUplo
  * Resolves the HandleCSVService from the container.
  */
 export const handleCSVService: IHandleCSVService = container.resolve(IHandleCSVService);
+
+/**
+ * Resolves the CardMappingService from the container.
+ */
+export const cardMappingService: ICardMappingService = container.resolve(CardMappingService);
+
+/**
+ * Resolves the NotificationsService from the container.
+ */
+export const notificationsService: INotificationsService = container.resolve(NotificationsService);
+
+/**
+ * Resolves the ReceiptsService from the container.
+ */
+export const receiptsService: IReceiptsService = container.resolve(ReceiptsService);
