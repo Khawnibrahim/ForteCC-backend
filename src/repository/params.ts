@@ -1,6 +1,92 @@
+import {v4 as uuidv4} from 'uuid';
 import dayjs from 'dayjs';
 import {PutObjectCommandInput, GetObjectCommandInput} from '@aws-sdk/client-s3';
-import {PutItemCommandInput, BatchWriteItemCommandInput} from '@aws-sdk/client-dynamodb';
+import {
+  PutItemCommandInput,
+  BatchWriteItemCommandInput,
+  UpdateItemCommandInput,
+  BatchGetItemCommandInput,
+  AttributeValue,
+  QueryCommandInput,
+  ScanCommandInput,
+} from '@aws-sdk/client-dynamodb';
+import {SendEmailCommandInput} from '@aws-sdk/client-ses';
+import {marshall, unmarshall} from '@aws-sdk/util-dynamodb';
+
+/**
+ * Generates parameters for querying data from DynamoDB with an index.
+ *
+ * @param {string} indexName - The index name to use for the query.
+ * @param {string} column - The column name to query.
+ * @param {string} value - The value to match against in the column.
+ * @param {string} [projectionExpression] - The optional projection expression to fetch specific fields.
+ * @returns {QueryCommandInput} An object containing the DynamoDB query parameters.
+ */
+export const DynamoQueryWithIndexParams = (
+  indexName: string,
+  column: string,
+  value: string,
+  tableName: string,
+  projectionExpression?: string,
+): QueryCommandInput => {
+  const keyConditionExpression = `${column} = :${value}`;
+  const expressionAttributeValues = {
+    [`:${value}`]: {N: value},
+  };
+
+  return {
+    TableName: tableName,
+    IndexName: indexName,
+    KeyConditionExpression: keyConditionExpression,
+    ExpressionAttributeValues: expressionAttributeValues,
+    ProjectionExpression: projectionExpression, // ProjectionExpression is optional
+  };
+};
+
+export const DynamoQueryWithIndexParamsString = (
+  indexName: string,
+  column: string,
+  value: string,
+  tableName: string,
+): QueryCommandInput => {
+  const placeholder = `:attributeValue`;
+  const keyConditionExpression = `${column} = ${placeholder}`;
+  const expressionAttributeValues = {
+    [placeholder]: {S: value},
+  };
+
+  return {
+    TableName: tableName,
+    IndexName: indexName,
+    KeyConditionExpression: keyConditionExpression,
+    ExpressionAttributeValues: expressionAttributeValues,
+    // ProjectionExpression: projectionExpression, // ProjectionExpression is optional
+  };
+};
+
+/**
+ * Generates parameters for the BatchGetItemCommand in DynamoDB.
+ *
+ * @param {string[]} cardNos - The array of card numbers to fetch.
+ * @returns {BatchGetItemCommandInput} The generated parameters for the BatchGetItemCommand.
+ */
+export function DynamoBatchGetParams(cardNos: string[]): BatchGetItemCommandInput {
+  const tableName = 'Credit_Card_Mappings';
+
+  // Limit the number of keys per batch to 100 as DynamoDB has a limit of 100 items per batch request
+  const keys = cardNos.map((cardNo) => ({
+    CreditCardNo: {S: cardNo}, // Map each card number to the key schema
+  }));
+
+  return {
+    RequestItems: {
+      [tableName]: {
+        Keys: keys,
+        // ProjectionExpression: 'CreditCardNo, CardHolderName, ExpiryDate', // Adjust projection as needed
+      },
+    },
+  };
+}
 
 /**
  * Generates parameters for uploading a file to S3.
@@ -9,11 +95,29 @@ import {PutItemCommandInput, BatchWriteItemCommandInput} from '@aws-sdk/client-d
  * @returns {PutObjectCommandInput} An object containing the S3 upload parameters.
  */
 export const S3Params = (file): PutObjectCommandInput => {
-  const dateKey = dayjs().format('YY-MM-DD'); // Format the date as yy-mm-dd
+  const dateKey = dayjs().format('YY-MM-DD');
   return {
     Bucket: 'stack-accounting-ccp-bucket-dev',
-    Key: `${dateKey}_transactions.csv`, // Use the formatted date in the key
+    Key: `${dateKey}_transactions.csv`,
     Body: file,
+  };
+};
+
+/**
+ * Generates parameters for uploading a file to S3.
+ *
+ * @param {File} file The receipt file to upload.
+ * @returns {PutObjectCommandInput} An object containing the S3 upload parameters.
+ */
+export const S3ParamsForReceiptUpload = (file, filename): PutObjectCommandInput => {
+  const dateKey = dayjs().format('YY-MM-DD');
+  const uniqueId = uuidv4();
+  return {
+    Bucket: 'stack-accounting-ccpreceipts-bucket-dev',
+    Key: `receipts/${uniqueId}-${filename}`,
+    Body: file,
+    ContentType: 'application/pdf',
+    ACL: 'private',
   };
 };
 
@@ -37,8 +141,8 @@ export const S3GetParams = (key: string): GetObjectCommandInput => ({
  * @returns {PutItemCommandInput} An object containing the DynamoDB put parameters.
  */
 export const DynamoParams = (item): PutItemCommandInput => ({
-  TableName: 'Transactions',
-  Item: item,
+  TableName: 'Credit_Card_Mappings',
+  Item: marshall(item),
 });
 
 /**
@@ -55,4 +159,148 @@ export const DynamoBatchParams = (items): BatchWriteItemCommandInput => ({
       },
     })),
   },
+});
+
+/**
+ * Generates parameters for updating (patching) an item in a DynamoDB table.
+ *
+ * @param {string} keyName The name of the key attribute.
+ * @param {string} keyValue The value of the key attribute.
+ * @param {object} updates An object containing the attributes to update and their new values.
+ * @returns {UpdateItemCommandInput} An object containing the DynamoDB update parameters.
+ */
+export const DynamoPatchParams = (
+  keyName: string,
+  keyValue: string,
+  updates: Record<string, AttributeValue>,
+): UpdateItemCommandInput => {
+  const ExpressionAttributeNames = {};
+  const ExpressionAttributeValues = {};
+  const UpdateExpressionParts = [];
+
+  // Build update expression parts
+  Object.entries(updates).forEach(([field, value]) => {
+    const attributeName = `#${field}`;
+    const attributeValue = `:${field}`;
+    ExpressionAttributeNames[attributeName] = field;
+    ExpressionAttributeValues[attributeValue] = value;
+    UpdateExpressionParts.push(`${attributeName} = ${attributeValue}`);
+  });
+
+  return {
+    TableName: 'Credit_Card_Mappings',
+    Key: {
+      [keyName]: {S: keyValue}, // Assuming the key is of type string; adjust if needed.
+    },
+    UpdateExpression: `SET ${UpdateExpressionParts.join(', ')}`,
+    ExpressionAttributeNames,
+    ExpressionAttributeValues,
+  };
+};
+
+export const DynamoPatchParamsForReceipts = (
+  keyName: string,
+  keyValue: string,
+  updates: Record<string, AttributeValue>,
+): UpdateItemCommandInput => {
+  const ExpressionAttributeNames = {};
+  const ExpressionAttributeValues = {};
+  const UpdateExpressionParts = [];
+
+  // Build update expression parts
+  Object.entries(updates).forEach(([field, value]) => {
+    const attributeName = `#${field}`;
+    const attributeValue = `:${field}`;
+    ExpressionAttributeNames[attributeName] = field;
+    ExpressionAttributeValues[attributeValue] = value;
+    UpdateExpressionParts.push(`${attributeName} = ${attributeValue}`);
+  });
+
+  return {
+    TableName: 'Transactions',
+    Key: {
+      [keyName]: {S: keyValue}, // Assuming the key is of type string; adjust if needed.
+    },
+    UpdateExpression: `SET ${UpdateExpressionParts.join(', ')}`,
+    ExpressionAttributeNames,
+    ExpressionAttributeValues,
+  };
+};
+
+export const secondTableParams = (creditCardNos) => ({
+  column: 'card_no',
+  value: creditCardNos,
+  projectionExpression: 'card_no', // Get the 'credit_card_no' to use in the second query
+});
+
+export const transactionParams = {
+  index: 'ReceiptStatusIndex', // Assuming you have an index based on 'credit_card_no'
+  column: 'isReceiptUploaded',
+  value: '0',
+  projectionExpression: 'card_no', // Adjust based on what you need from the second table
+  table: 'Transactions',
+};
+
+export const cardMappingByUsernameParams = (value: string) => ({
+  index: 'UserNameIndex', // Assuming you have an index based on 'credit_card_no'
+  column: 'user_name',
+  value: value,
+  // projectionExpression: 'card_no', // Adjust based on what you need from the second table
+  table: 'Credit_Card_Mappings',
+});
+
+export const transactionsByCardNo = (value: string) => ({
+  index: 'CardNoIndex', // Assuming you have an index based on 'credit_card_no'
+  column: 'card_no',
+  value: value,
+  // projectionExpression: 'card_no',
+  table: 'Transactions',
+});
+
+/**
+ * Generates parameters for scanning a DynamoDB table based on an array of card numbers.
+ *
+ * @param {string[]} cardNos - The array of card numbers to filter on.
+ * @returns {ScanCommandInput} An object containing the DynamoDB scan parameters.
+ */
+export const DynamoScanParams = (): ScanCommandInput => {
+  return {
+    TableName: 'Credit_Card_Mappings', // Your DynamoDB table name
+  };
+};
+
+/**
+ * Generates parameters for sending an email via SES with hardcoded values.
+ *
+ * @returns {SendEmailCommandInput} An object containing the SES email parameters.
+ */
+export const SESParams = (email): SendEmailCommandInput => ({
+  Destination: {
+    ToAddresses: [`${email}`],
+    CcAddresses: [],
+    BccAddresses: [],
+  },
+  Message: {
+    Body: {
+      Html: {
+        Charset: 'UTF-8',
+        Data: `Please upload a receipt for transaction made thanks!`,
+      },
+      Text: {
+        Charset: 'UTF-8',
+        Data: 'This is the message body in text format.',
+      },
+    },
+    Subject: {
+      Charset: 'UTF-8',
+      Data: 'Test email',
+    },
+  },
+  Source: 'noreply@fortecc.com', // Make sure this sender email is verified in SES
+  ReplyToAddresses: [],
+  //   '', // Optional: Add reply-to address if required
+  // ],
+  // ReturnPath: '', // Optional: Add if you want to specify a custom return path
+  // ReturnPathArn: '', // Optional: Add if you want to specify a return path ARN
+  // SourceArn: '', // Optional: Specify a source ARN if you have one
 });
