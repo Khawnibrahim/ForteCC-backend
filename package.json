@@ -26,12 +26,18 @@
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.682.0",
     "@aws-sdk/client-s3": "^3.682.0",
+    "@aws-sdk/client-ses": "^3.696.0",
+    "@aws-sdk/util-dynamodb": "^3.696.0",
     "@types/aws-lambda": "^8.10.145",
     "csv-parser": "^3.0.0",
     "dayjs": "^1.11.13",
+    "express": "^4.21.2",
     "module-alias": "^2.2.3",
+    "multer": "^1.4.5-lts.1",
+    "multer-s3": "^3.0.1",
     "reflect-metadata": "^0.2.2",
+    "serverless-http": "^3.2.0",
     "tsyringe": "^4.8.0",
-    "uuid": "^11.0.2"
+    "uuid": "^11.0.3"
   }
 }
