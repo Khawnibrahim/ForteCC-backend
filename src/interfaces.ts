@@ -8,15 +8,25 @@ import {
 } from '@aws-sdk/client-s3';
 
 import {
+  QueryCommand,
+  QueryCommandInput,
+  QueryCommandOutput,
   PutItemCommand,
   PutItemCommandInput,
   GetItemCommandInput,
   PutItemCommandOutput,
   GetItemCommandOutput,
+  UpdateItemCommandInput,
+  UpdateItemCommand,
   BatchWriteItemCommandInput,
   BatchWriteItemCommand,
+  UpdateItemCommandOutput,
+  BatchGetItemCommand,
+  BatchGetItemCommandInput,
+  ScanCommandInput,
+  ScanCommand,
 } from '@aws-sdk/client-dynamodb';
-
+import {SendEmailCommand} from '@aws-sdk/client-ses';
 /**
  * Symbol for the S3 client.
  */
@@ -38,9 +48,11 @@ export const IPutObjectCommandFactory = Symbol('IPutObjectCommandFactory');
 export const IFileUploadService = Symbol('IFileUploadService');
 
 /**
- * Factory for creating PutItemCommand instances.
+ * Service for handling file uploads to S3.
  */
-export const IPutItemCommandFactory = Symbol('IPutItemCommandFactory');
+export const ICardMappingService = Symbol('ICardMappingService');
+
+export const INotificationsService = Symbol('INotificationsService');
 
 /**
  * Repository interface.
@@ -53,6 +65,11 @@ export const IRepository = Symbol('IRepository');
 export const IHandleCSVService = Symbol('IHandleCSVService');
 
 /**
+ * Factory for creating PutItemCommand instances.
+ */
+export const IPutItemCommandFactory = Symbol('IPutItemCommandFactory');
+
+/**
  * Factory for creating GetObjectCommand instances.
  */
 export const IGetObjectCommandFactory = Symbol('IGetObjectCommandFactory');
@@ -61,6 +78,38 @@ export const IGetObjectCommandFactory = Symbol('IGetObjectCommandFactory');
  * Factory for creating BatchWriteItemCommand instances.
  */
 export const IBatchWriteItemCommandFactory = Symbol('IBatchWriteItemCommandFactory');
+
+/**
+ * Factory for creating BatchGetItemCommand instances.
+ */
+export const IBatchGetItemCommandFactory = Symbol('IBatchGetItemCommandFactory');
+
+/**
+ * Factory for creating PatchItemCommandFactory instances.
+ */
+export const IPatchItemCommandFactory = Symbol('IPatchItemCommandFactory');
+
+/**
+ * Factory for creating IScanCommandFactory instances.
+ */
+export const IScanCommandFactory = Symbol('IScanCommandFactory');
+
+/**
+ * Factory for creating DynamoQueryWithIndexParamsFactory instances.
+ */
+export const IDynamoQueryWithIndexParamsFactory = Symbol('IDynamoQueryWithIndexParamsFactory');
+
+/**
+ * Factory for creating DynamoQueryParamsFactory instances.
+ */
+export const IDynamoQueryParamsFactory = Symbol('IDynamoQueryParamsFactory');
+
+/**
+ * Factory for creating DynamoQueryParamsFactory instances.
+ */
+export const ISESCommandFactory = Symbol('ISESCommandFactory');
+
+export const IReceiptsService = Symbol('IReceiptsService');
 
 /**
  * Factory for creating PutObjectCommand instances.
@@ -88,6 +137,69 @@ export interface IGetObjectCommandFactory {
  */
 export interface IBatchWriteItemCommandFactory {
   create(params: BatchWriteItemCommandInput): BatchWriteItemCommand;
+}
+
+/**
+ * Factory for creating BatchWriteItemCommand instances.
+ */
+export interface IPatchItemCommandFactory {
+  create(params: UpdateItemCommandInput): UpdateItemCommand;
+}
+
+export interface IScanCommandFactory {
+  create(params: ScanCommandInput): ScanCommand;
+}
+
+/**
+ * Interface for BatchGetItemCommandFactory.
+ */
+export interface IBatchGetItemCommandFactory {
+  /**
+   * Creates a BatchGetItemCommand instance with the provided parameters.
+   *
+   * @param params - The parameters for the BatchGetItemCommand.
+   * @returns A new BatchGetItemCommand instance.
+   */
+  create(params: BatchGetItemCommandInput): BatchGetItemCommand;
+}
+
+/**
+ * Factory for creating DynamoDB query parameters.
+ */
+export interface IDynamoQueryParamsFactory {
+  /**
+   * Creates the parameters for a basic DynamoDB query.
+   *
+   * @param params - The parameters for the DynamoDB query.
+   * @returns The query parameters.
+   */
+  create(params: QueryCommandInput): QueryCommand;
+}
+
+/**
+ * Interface for the SESCommandFactory.
+ * Defines the method for creating a SendEmailCommand instance.
+ */
+export interface ISESCommandFactory {
+  /**
+   * Creates a new SendEmailCommand instance with hardcoded parameters.
+   *
+   * @returns {SendEmailCommand} A new SendEmailCommand instance.
+   */
+  create(email): SendEmailCommand;
+}
+
+/**
+ * Factory for creating QueryCommandInput instances with index-based query parameters.
+ */
+export interface IDynamoQueryWithIndexParamsFactory {
+  /**
+   * Creates a QueryCommandInput with index query parameters.
+   *
+   * @param params - The parameters to construct the QueryCommandInput.
+   * @returns A QueryCommandInput instance.
+   */
+  create(params: QueryCommandInput): QueryCommand;
 }
 
 /**
@@ -122,8 +234,6 @@ export interface IDynamoClient {
    * @returns A Promise that resolves to the GetItemCommandOutput.
    */
   getItem(params: GetItemCommandInput): Promise<GetItemCommandOutput>;
-
-  // Add other methods as needed
 }
 
 /**
@@ -153,6 +263,53 @@ export interface IHandleCSVService {
 }
 
 /**
+ * Service for handling CSV file processing.
+ */
+export interface ICardMappingService {
+  /**
+   * Populates the CardMappingTable.
+   *
+   * @param record - The item to be put.
+   * @returns A Promise that resolves when the processing is complete.
+   */
+  populateCardMappingTable(item: any): Promise<PutItemCommandOutput>;
+  /**
+   * Processes an S3 event.
+   *
+   * @param event - The S3 event.
+   * @returns A Promise that resolves when the processing is complete.
+   */
+  patchCardMappingTable(ID: any, item: any): Promise<UpdateItemCommandOutput>;
+}
+
+/**
+ * Service for handling Notifications.
+ */
+export interface INotificationsService {
+  /**
+   * Processes the notifications.
+   *
+   * @param record - The item to be put.
+   * @returns A Promise that resolves when the processing is complete.
+   */
+  getRecordsByisReceiptUploaded(): Promise<any>;
+  getAllRecords(): Promise<any>;
+  processNotifications(): Promise<void>;
+}
+
+export interface IReceiptsService {
+  /**
+   * Processes the notifications.
+   *
+   * @param record - The item to be put.
+   * @returns A Promise that resolves when the processing is complete.
+   */
+  uploadReceipt(item): Promise<any>;
+  fetchTransactionsForUser(userName): Promise<any>;
+  patchTransactions(transactionId, item): Promise<any>;
+}
+
+/**
  * Repository interface for interacting with S3 and DynamoDB.
  */
 export interface IRepository {
@@ -162,7 +319,7 @@ export interface IRepository {
    * @param body - The object body to upload.
    * @returns A Promise that resolves to the PutObjectCommandOutput.
    */
-  uploadObject(body: any): Promise<PutObjectCommandOutput>;
+  uploadObject(body: any, receipt?: any, filename?: any): Promise<PutObjectCommandOutput>;
 
   /**
    * Writes an item to DynamoDB.
@@ -188,7 +345,18 @@ export interface IRepository {
    */
   batchWrite(items: any[]): Promise<void>;
 
-  // ... other methods ...
+  /**
+   * Partially updates an item in DynamoDB (patch operation).
+   *
+   * @param id - The primary key of the item to update.
+   * @param record - The fields and values to update.
+   * @returns A Promise that resolves to the UpdateItemCommandOutput.
+   */
+  patchItem(id: string, record: any): Promise<UpdateItemCommandOutput>;
+  patchTransaction(transactionId: string, item: any): Promise<any>;
+  queryItems(params: any): Promise<any>;
+  queryItemsWithIndex(params: any): Promise<any>;
+  scanCreditCardMappings(): Promise<any>;
 }
 
 /**
