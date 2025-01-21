@@ -11,6 +11,7 @@ import {
   IScanCommandFactory,
 } from '../interfaces';
 import {S3Client, PutObjectOutput, GetObjectOutput} from '@aws-sdk/client-s3';
+import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
 import {
   DynamoDBClient,
   PutItemOutput,
@@ -27,11 +28,9 @@ import {
   DynamoBatchParams,
   DynamoPatchParams,
   DynamoPatchParamsForReceipts,
-  DynamoQueryWithIndexParams,
-  DynamoBatchGetParams,
   DynamoScanParams,
 } from './params';
-import {marshall, unmarshall} from '@aws-sdk/util-dynamodb';
+import {unmarshall} from '@aws-sdk/util-dynamodb';
 
 @injectable()
 export class Repository {
@@ -59,7 +58,7 @@ export class Repository {
    */
   async getObject(key: string): Promise<GetObjectOutput> {
     try {
-      const params = S3GetParams(key);
+      const params = S3GetParams(key, 'stack-accounting-ccp-bucket-dev');
       const command = this.getObjectCommandFactory.create(params);
       console.info(`retrieving the object now...`);
       return await this.s3Client.send(command);
@@ -74,9 +73,16 @@ export class Repository {
    * @param {any} body - The object body to upload.
    * @returns {Promise<PutObjectOutput>} - A Promise that resolves to the upload result.
    */
-  async uploadObject(body: any, receipt?: any, filename?: string): Promise<PutObjectOutput> {
+  async uploadObject(
+    body: any,
+    receipt?: any,
+    filename?: string,
+    transactionId?: string,
+  ): Promise<PutObjectOutput> {
     try {
-      const params = receipt ? S3ParamsForReceiptUpload(body, filename) : S3Params(body);
+      const params = receipt
+        ? S3ParamsForReceiptUpload(body, filename, transactionId)
+        : S3Params(body);
       const command = this.putObjectCommandFactory.create(params);
       console.info(`uploading the object now...`);
       return await this.s3Client.send(command);
@@ -168,16 +174,25 @@ export class Repository {
   async patchTransaction(transactionId: string, item: any): Promise<UpdateItemCommandOutput> {
     try {
       const updates: Record<string, AttributeValue> = {};
-      updates.isReceiptUploaded = {N: '1'};
-      updates.cost_code = {S: item.cost_code};
-      updates.job_no = {S: item.job_no};
+
+      // Check if both cost_code and job_no are present in the body
+      if (typeof item === 'string') {
+        if (item) {
+          updates.receiptObjectKey = {S: item};
+        }
+      } else {
+        // If item is an object, check for cost_code and job_no, and add isReceiptUploaded if both are present
+        if (item.cost_code && item.job_no) {
+          updates.cost_code = {S: item.cost_code};
+          updates.job_no = {S: item.job_no};
+          updates.isReceiptUploaded = {N: '1'}; // Only set this if both cost_code and job_no are present
+        }
+      }
+
       // Generate DynamoDB UpdateItemCommandInput parameters for patching
       const params = DynamoPatchParamsForReceipts('transaction_id', transactionId, updates);
       console.log('params', params);
-      if (Object.keys(updates).length === 0) {
-        console.info('No fields to update');
-        return;
-      }
+
       // Create the UpdateItemCommand using the factory
       const command = this.patchItemCommandFactory.create(params);
       console.log('command', command);
@@ -217,79 +232,6 @@ export class Repository {
     // Implementation for deleting an item in DynamoDB
   }
 
-  // /**
-  //  * Queries items from DynamoDB.
-  //  *
-  //  * @param {any} params - The parameters for the query.
-  //  * @returns {Promise<QueryCommandOutput>} - A Promise that resolves to the query result.
-  //  */
-  // async queryItems(params: any): Promise<any> {
-  //   try {
-  //     const {value, projectionExpression} = params;
-  //     const queryParams = DynamoQueryParams(value, projectionExpression); // Generate query parameters using the params
-  //     console.log('queryParams', queryParams);
-  //     const command = this.dynamoQueryParamsFactory.create(queryParams); // Create the query command using the factory
-  //     console.info(`Querying items...`);
-  //     return await this.dynamoClient.send(command); // Send the query command
-  //   } catch (err) {
-  //     throw new Error(`Error while querying items: ${err.message}`);
-  //   }
-  // }
-
-  /**
-   * Fetches records from the Credit_Card_Mappings table using BatchGetItem.
-   *
-   * @param {string[]} cardNos - The array of card numbers to fetch.
-   * @returns {Promise<any>} A Promise that resolves to the retrieved records.
-   */
-  // async getRecordsByCreditNo(cardNos: string[]): Promise<any> {
-  //   try {
-  //     if (cardNos.length === 0) {
-  //       console.info('No card numbers provided.');
-  //       return {Responses: {Credit_Card_Mappings: []}};
-  //     }
-
-  //     const command = this.batchGetItemCommandFactory.create(cardNos);
-  //     console.log('Batch get command created:', command);
-
-  //     const response = await this.dynamoClient.send(command);
-
-  //     // Handle unprocessed keys if any
-  //     let results = response.Responses?.Credit_Card_Mappings || [];
-  //     let unprocessedKeys = response.UnprocessedKeys?.Credit_Card_Mappings?.Keys || [];
-
-  //     if (unprocessedKeys.length > 0) {
-  //       results = await this.handleRetry(unprocessedKeys);
-  //     }
-
-  //     return {Items: results};
-  //   } catch (err) {
-  //     throw new Error(`Error while fetching records by card numbers: ${err.message}`);
-  //   }
-  // }
-
-  // private async handleRetry(unprocessedKeys: any[]): Promise<any[]> {
-  //   let results: any[] = [];
-  //   while (unprocessedKeys.length > 0) {
-  //     console.warn('Retrying unprocessed keys...');
-
-  //     // Generate retry parameters
-  //     const retryParams = this.generateRetryParams(unprocessedKeys);
-
-  //     // Create the retry command using the factory
-  //     const retryCommand = this.batchGetItemCommandFactory.create(retryParams);
-
-  //     // Send the retry command
-  //     const retryResponse = await this.dynamoClient.send(retryCommand);
-
-  //     // Append results and update unprocessed keys
-  //     results = results.concat(retryResponse.Responses?.Credit_Card_Mappings || []);
-  //     unprocessedKeys = retryResponse.UnprocessedKeys?.Credit_Card_Mappings?.Keys || [];
-  //   }
-
-  //   return results;
-  // }
-
   /**
    * Scans the Credit_Card_Mappings table for records with card_no in the provided list.
    *
@@ -326,6 +268,26 @@ export class Repository {
       console.log('command', command);
       console.info(`Querying items...`);
       return await this.dynamoClient.send(command); // Send the query command
+    } catch (err) {
+      throw new Error(`Error while querying items: ${err.message}`);
+    }
+  }
+
+  /**
+   * Queries items with index from DynamoDB.
+   *
+   * @param {any} params - The parameters for the query.
+   * @returns {Promise<QueryCommandOutput>} - A Promise that resolves to the query result.
+   */
+  async retrieveReceipt(key: any): Promise<any> {
+    try {
+      console.log('key', key);
+      const params = S3GetParams(key, 'stack-accounting-ccp-tworeceipts-bucket-dev');
+      const command = this.getObjectCommandFactory.create(params);
+      console.log('command', command);
+      // Set a URL expiration time (e.g., 1 hour)
+      const presignedUrl = await getSignedUrl(this.s3Client, command, {expiresIn: 3600});
+      return presignedUrl;
     } catch (err) {
       throw new Error(`Error while querying items: ${err.message}`);
     }
