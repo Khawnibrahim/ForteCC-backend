@@ -307,6 +307,7 @@ export interface IReceiptsService {
   uploadReceipt(item): Promise<any>;
   fetchTransactionsForUser(userName): Promise<any>;
   patchTransactions(transactionId, item): Promise<any>;
+  retreiveReceipt(objectKey): Promise<any>;
 }
 
 /**
@@ -319,7 +320,12 @@ export interface IRepository {
    * @param body - The object body to upload.
    * @returns A Promise that resolves to the PutObjectCommandOutput.
    */
-  uploadObject(body: any, receipt?: any, filename?: any): Promise<PutObjectCommandOutput>;
+  uploadObject(
+    body: any,
+    receipt?: any,
+    filename?: any,
+    transactionId?: any,
+  ): Promise<PutObjectCommandOutput>;
 
   /**
    * Writes an item to DynamoDB.
@@ -357,6 +363,7 @@ export interface IRepository {
   queryItems(params: any): Promise<any>;
   queryItemsWithIndex(params: any): Promise<any>;
   scanCreditCardMappings(): Promise<any>;
+  retrieveReceipt(key: any): Promise<any>;
 }
 
 /**

@@ -1,4 +1,3 @@
-import {v4 as uuidv4} from 'uuid';
 import dayjs from 'dayjs';
 import {PutObjectCommandInput, GetObjectCommandInput} from '@aws-sdk/client-s3';
 import {
@@ -11,7 +10,7 @@ import {
   ScanCommandInput,
 } from '@aws-sdk/client-dynamodb';
 import {SendEmailCommandInput} from '@aws-sdk/client-ses';
-import {marshall, unmarshall} from '@aws-sdk/util-dynamodb';
+import {marshall} from '@aws-sdk/util-dynamodb';
 
 /**
  * Generates parameters for querying data from DynamoDB with an index.
@@ -109,15 +108,14 @@ export const S3Params = (file): PutObjectCommandInput => {
  * @param {File} file The receipt file to upload.
  * @returns {PutObjectCommandInput} An object containing the S3 upload parameters.
  */
-export const S3ParamsForReceiptUpload = (file, filename): PutObjectCommandInput => {
+export const S3ParamsForReceiptUpload = (file, filename, uniqueId): PutObjectCommandInput => {
   const dateKey = dayjs().format('YY-MM-DD');
-  const uniqueId = uuidv4();
   return {
-    Bucket: 'stack-accounting-ccpreceipts-bucket-dev',
-    Key: `receipts/${uniqueId}-${filename}`,
+    Bucket: 'stack-accounting-ccp-tworeceipts-bucket-dev',
+    Key: `${uniqueId}_${filename}`,
     Body: file,
-    ContentType: 'application/pdf',
-    ACL: 'private',
+    // ContentType: 'application/pdf',
+    // ACL: 'private',
   };
 };
 
@@ -127,12 +125,10 @@ export const S3ParamsForReceiptUpload = (file, filename): PutObjectCommandInput 
  * @param {string} key The S3 object key.
  * @returns {GetObjectCommandInput} An object containing the S3 get parameters.
  */
-export const S3GetParams = (key: string): GetObjectCommandInput => ({
-  Bucket: 'stack-accounting-ccp-bucket-dev',
+export const S3GetParams = (key: string, bucketName): GetObjectCommandInput => ({
+  Bucket: bucketName,
   Key: key,
 });
-
-// You can add more functions for DynamoDB params here
 
 /**
  * Generates parameters for putting an item into a DynamoDB table.
