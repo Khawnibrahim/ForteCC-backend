@@ -5,7 +5,9 @@ provider:
   runtime: nodejs18.x
   region: us-east-1
   stackName: stack-accounting-ccp
+  profile: 846365041524_AdministratorAccess
   environment:
+    RECEIPT_BUCKET_NAME: stack-accounting-ccp-tworeceipts-bucket-dev
     BUCKET_NAME: ${self:provider.stackName}-bucket-${opt:stage, 'dev'}
     TRANSACTIONS_TABLE: Transactions
     CREDIT_CARD_MAPPINGS_TABLE: Credit_Card_Mappings
@@ -39,6 +41,7 @@ provider:
         - s3:DeleteObject
       Resource:
         - arn:aws:s3:::${self:provider.environment.BUCKET_NAME}/*
+        - arn:aws:s3:::${self:provider.environment.RECEIPT_BUCKET_NAME}/*
     # Permissions for SES (sending emails)
     - Effect: Allow
       Action:
@@ -227,7 +230,7 @@ functions:
     timeout: 15
   # Lambda for uploading files to S3
   uploadToS3:
-    handler: dist/src/handler.handleFileUploadToS3
+    handler: dist/src/handler.fileUploadToS3Handler
     events:
       - http:
           path: /upload
@@ -236,6 +239,7 @@ functions:
             origins:
               - '*'
             headers:
+              - Authorization
               - Content-Type
             allowCredentials: false
     environment:
@@ -252,7 +256,7 @@ functions:
     timeout: 15
   # Lambda for processing credit card mappings
   manageCreditCardMappings:
-    handler: dist/src/handler.handleCreditCardMappings
+    handler: dist/src/handler.creditCardMappingsHandler
     events:
       - http:
           path: /credit-card-mappings
@@ -261,6 +265,7 @@ functions:
             origins:
               - '*'
             headers:
+              - Authorization
               - Content-Type
             allowCredentials: false
       - http:
@@ -270,6 +275,7 @@ functions:
             origins:
               - '*'
             headers:
+              - Authorization
               - Content-Type
             allowCredentials: false
     environment:
@@ -277,7 +283,7 @@ functions:
     timeout: 15
 
   fetchTransactions:
-    handler: dist/src/handler.handleReceipts
+    handler: dist/src/handler.fetchTransactionsHandler
     events:
       - http:
           path: /fetch/transactions
@@ -286,11 +292,12 @@ functions:
             origins:
               - '*'
             headers:
+              - Authorization
               - Content-Type
             allowCredentials: false
 
   patchTransactions:
-    handler: dist/src/handler.patchTransactions
+    handler: dist/src/handler.patchTransactionsHandler
     events:
       - http:
           path: /transaction/{transactionId}
@@ -299,10 +306,36 @@ functions:
             origins:
               - '*'
             headers:
+              - Authorization
               - Content-Type
             allowCredentials: false
     environment:
       TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE}
+
+  previewReceipt:
+    handler: dist/src/handler.previewReceiptHandler
+    events:
+      - http:
+          path: /previewReceipt/signedUrl
+          method: post
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
+  processReceipts:
+    handler: dist/src/handler.processReceipts
+    events:
+      - s3:
+          bucket: ${self:provider.environment.RECEIPT_BUCKET_NAME}
+          events: s3:ObjectCreated:*
+          existing: true
+    environment:
+      TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE}
+    timeout: 15
 
 plugins:
   - serverless-offline
