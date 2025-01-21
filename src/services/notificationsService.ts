@@ -1,8 +1,8 @@
 import {inject, injectable} from 'tsyringe';
 import {IRepository} from '../interfaces';
-import {transactionParams, secondTableParams} from '../repository/params';
+import {transactionParams} from '../repository/params';
 import {INotificationsService} from '../interfaces';
-import {SESClient, SendEmailCommand} from '@aws-sdk/client-ses';
+import {SESClient} from '@aws-sdk/client-ses';
 import {ISESCommandFactory} from '../interfaces';
 import {DynamoQueryWithIndexParams} from '../repository/params';
 /**

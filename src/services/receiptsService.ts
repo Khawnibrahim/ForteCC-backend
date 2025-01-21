@@ -1,7 +1,7 @@
 import {inject, injectable} from 'tsyringe';
 import {IRepository} from '../interfaces';
 import {cardMappingByUsernameParams, transactionsByCardNo} from '../repository/params';
-import {DynamoQueryWithIndexParamsString, DynamoQueryWithIndexParams} from '../repository/params';
+import {DynamoQueryWithIndexParamsString} from '../repository/params';
 import {unmarshall} from '@aws-sdk/util-dynamodb';
 
 /**
@@ -17,7 +17,8 @@ export class ReceiptsService {
     console.log(fileName);
     const receipt = item?.buffer;
     console.log('receipt', receipt);
-    return await this.repository.uploadObject(receipt, true, fileName);
+    const transactionId = item?.transactionId;
+    return await this.repository.uploadObject(receipt, true, fileName, transactionId);
   }
 
   async fetchCardNo(userName): Promise<any> {
@@ -48,5 +49,15 @@ export class ReceiptsService {
   async patchTransactions(transactionId, item) {
     console.log('item', item);
     return await this.repository.patchTransaction(transactionId, item);
+  }
+
+  async retreiveReceipt(key) {
+    console.log('Key', key);
+    return await this.repository.retrieveReceipt(key);
+  }
+
+  async saveObjectUrl(key) {
+    console.log('Key', key);
+    return await this.repository.retrieveReceipt(key);
   }
 }
