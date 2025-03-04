@@ -41,6 +41,7 @@ import {HandleCSVService} from './services/handleCSVService';
 import {CardMappingService} from './services/cardMappingService';
 import {NotificationsService} from './services/notificationsService';
 import {ReceiptsService} from './services/receiptsService';
+import {TransactionsService} from './services/transactionsService';
 
 /**
  * Registers the S3 client as a dependency.
@@ -158,3 +159,5 @@ export const notificationsService: INotificationsService = container.resolve(Not
  * Resolves the ReceiptsService from the container.
  */
 export const receiptsService: IReceiptsService = container.resolve(ReceiptsService);
+
+export const transactionsService: any = container.resolve(TransactionsService);
