@@ -24,13 +24,13 @@ import {marshall} from '@aws-sdk/util-dynamodb';
 export const DynamoQueryWithIndexParams = (
   indexName: string,
   column: string,
-  value: string,
+  value: any,
   tableName: string,
   projectionExpression?: string,
-): QueryCommandInput => {
+): any => {
   const keyConditionExpression = `${column} = :${value}`;
   const expressionAttributeValues = {
-    [`:${value}`]: {N: value},
+    [`:${value}`]: typeof value === 'number' ? {N: value} : {S: value},
   };
 
   return {
@@ -166,13 +166,14 @@ export const DynamoBatchParams = (items): BatchWriteItemCommandInput => ({
  * @returns {UpdateItemCommandInput} An object containing the DynamoDB update parameters.
  */
 export const DynamoPatchParams = (
+  tableName: string,
   keyName: string,
   keyValue: string,
   updates: Record<string, AttributeValue>,
 ): UpdateItemCommandInput => {
-  const ExpressionAttributeNames = {};
-  const ExpressionAttributeValues = {};
-  const UpdateExpressionParts = [];
+  const ExpressionAttributeNames: Record<string, string> = {};
+  const ExpressionAttributeValues: Record<string, AttributeValue> = {};
+  const UpdateExpressionParts: string[] = [];
 
   // Build update expression parts
   Object.entries(updates).forEach(([field, value]) => {
@@ -184,9 +185,9 @@ export const DynamoPatchParams = (
   });
 
   return {
-    TableName: 'Credit_Card_Mappings',
+    TableName: tableName, // Table name is now dynamic
     Key: {
-      [keyName]: {S: keyValue}, // Assuming the key is of type string; adjust if needed.
+      [keyName]: {S: keyValue}, // Assuming the key is a string; adjust if needed.
     },
     UpdateExpression: `SET ${UpdateExpressionParts.join(', ')}`,
     ExpressionAttributeNames,
@@ -194,34 +195,93 @@ export const DynamoPatchParams = (
   };
 };
 
-export const DynamoPatchParamsForReceipts = (
+export const DynamoRemoveParams = (
+  tableName: string,
   keyName: string,
   keyValue: string,
-  updates: Record<string, AttributeValue>,
+  attributesToRemove: string[], // List of attributes to remove
 ): UpdateItemCommandInput => {
-  const ExpressionAttributeNames = {};
-  const ExpressionAttributeValues = {};
-  const UpdateExpressionParts = [];
+  if (attributesToRemove.length === 0) {
+    throw new Error('At least one attribute must be provided for removal.');
+  }
 
-  // Build update expression parts
-  Object.entries(updates).forEach(([field, value]) => {
+  const ExpressionAttributeNames: Record<string, string> = {};
+  const UpdateExpressionParts: string[] = [];
+
+  // Build remove expression parts
+  attributesToRemove.forEach((field) => {
     const attributeName = `#${field}`;
-    const attributeValue = `:${field}`;
     ExpressionAttributeNames[attributeName] = field;
-    ExpressionAttributeValues[attributeValue] = value;
-    UpdateExpressionParts.push(`${attributeName} = ${attributeValue}`);
+    UpdateExpressionParts.push(attributeName);
   });
 
   return {
-    TableName: 'Transactions',
+    TableName: tableName,
     Key: {
-      [keyName]: {S: keyValue}, // Assuming the key is of type string; adjust if needed.
+      [keyName]: {S: keyValue}, // Assuming the key is a string; adjust if needed.
     },
-    UpdateExpression: `SET ${UpdateExpressionParts.join(', ')}`,
+    UpdateExpression: `REMOVE ${UpdateExpressionParts.join(', ')}`,
     ExpressionAttributeNames,
-    ExpressionAttributeValues,
   };
 };
+
+// export const DynamoPatchParams = (
+//   keyName: string,
+//   keyValue: string,
+//   updates: Record<string, AttributeValue>,
+// ): UpdateItemCommandInput => {
+//   const ExpressionAttributeNames = {};
+//   const ExpressionAttributeValues = {};
+//   const UpdateExpressionParts = [];
+
+//   // Build update expression parts
+//   Object.entries(updates).forEach(([field, value]) => {
+//     const attributeName = `#${field}`;
+//     const attributeValue = `:${field}`;
+//     ExpressionAttributeNames[attributeName] = field;
+//     ExpressionAttributeValues[attributeValue] = value;
+//     UpdateExpressionParts.push(`${attributeName} = ${attributeValue}`);
+//   });
+
+//   return {
+//     TableName: 'Credit_Card_Mappings',
+//     Key: {
+//       [keyName]: {S: keyValue}, // Assuming the key is of type string; adjust if needed.
+//     },
+//     UpdateExpression: `SET ${UpdateExpressionParts.join(', ')}`,
+//     ExpressionAttributeNames,
+//     ExpressionAttributeValues,
+//   };
+// };
+
+// export const DynamoPatchParamsForUpdates = (
+//   keyName: string,
+//   keyValue: string,
+//   updates: Record<string, AttributeValue>,
+// ): UpdateItemCommandInput => {
+//   const ExpressionAttributeNames = {};
+//   const ExpressionAttributeValues = {};
+//   const UpdateExpressionParts = [];
+
+//   // Build update expression parts
+//   Object.entries(updates).forEach(([field, value]) => {
+//     const attributeName = `#${field}`;
+//     const attributeValue = `:${field}`;
+//     ExpressionAttributeNames[attributeName] = field;
+//     ExpressionAttributeValues[attributeValue] = value;
+//     UpdateExpressionParts.push(`${attributeName} = ${attributeValue}`);
+//   });
+
+//   return {
+//     TableName: 'Transactions',
+//     Key: {
+//       [keyName]: {S: keyValue}, // Assuming the key is of type string; adjust if needed.
+//     },
+//     UpdateExpression: `SET ${UpdateExpressionParts.join(', ')}`,
+//     ExpressionAttributeNames,
+//     ExpressionAttributeValues,
+//   };
+// };
 
 export const secondTableParams = (creditCardNos) => ({
   column: 'card_no',
@@ -237,12 +297,28 @@ export const transactionParams = {
   table: 'Transactions',
 };
 
-export const cardMappingByUsernameParams = (value: string) => ({
-  index: 'UserNameIndex', // Assuming you have an index based on 'credit_card_no'
-  column: 'user_name',
+export const cardMappingByEmailParams = (value: string) => ({
+  index: 'UserEmailIndex', // Assuming you have an index based on 'credit_card_no'
+  column: 'email',
   value: value,
   // projectionExpression: 'card_no', // Adjust based on what you need from the second table
   table: 'Credit_Card_Mappings',
+});
+
+export const cardMappingParams = (value: string, index: string, column: string, table: string) => ({
+  index: index, // Assuming you have an index based on 'credit_card_no'
+  column: column,
+  value: value,
+  // projectionExpression: 'card_no', // Adjust based on what you need from the second table
+  table: table,
+});
+
+export const TransacationsByCardNoParams = (value: string) => ({
+  index: 'CardNoIndex', // Assuming you have an index based on 'credit_card_no'
+  column: 'card_no',
+  value: value,
+  // projectionExpression: 'card_no', // Adjust based on what you need from the second table
+  table: 'Transactions',
 });
 
 export const transactionsByCardNo = (value: string) => ({
@@ -259,9 +335,9 @@ export const transactionsByCardNo = (value: string) => ({
  * @param {string[]} cardNos - The array of card numbers to filter on.
  * @returns {ScanCommandInput} An object containing the DynamoDB scan parameters.
  */
-export const DynamoScanParams = (): ScanCommandInput => {
+export const DynamoScanParams = (tableName: string): ScanCommandInput => {
   return {
-    TableName: 'Credit_Card_Mappings', // Your DynamoDB table name
+    TableName: tableName, // Your DynamoDB table name
   };
 };
 
