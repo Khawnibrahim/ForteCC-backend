@@ -1,5 +1,13 @@
 import {inject, injectable} from 'tsyringe';
 import {IRepository} from '../interfaces';
+import {
+  cardMappingByEmailParams,
+  cardMappingParams,
+  TransacationsByCardNoParams,
+  DynamoQueryWithIndexParamsString,
+} from '../repository/params';
+import {AttributeValue} from '@aws-sdk/client-dynamodb';
+import {ValidationError} from '../errors';
 
 /**
  * Service for handling file uploads to S3.
@@ -8,6 +16,156 @@ import {IRepository} from '../interfaces';
 export class CardMappingService {
   constructor(@inject(IRepository) private repository: IRepository) {}
 
+  async fetchMappingByAttr(indexName: string, attr: string, attrValue: string): Promise<any> {
+    const queryParams = DynamoQueryWithIndexParamsString(
+      indexName,
+      attr,
+      attrValue,
+      'Credit_Card_Mappings',
+    );
+    const mappings = await this.repository.queryItemsWithIndex(queryParams);
+    if (!mappings) {
+      throw new Error(`No mapping found for ${attr} ${attrValue}`);
+    }
+    return mappings;
+  }
+
+  async fetchTransactionsByCreditCardNo(cardNo: string): Promise<any> {
+    const {index, column, value, table} = TransacationsByCardNoParams(cardNo);
+    const queryParams = DynamoQueryWithIndexParamsString(index, column, value, table);
+    return await this.repository.queryItemsWithIndex(queryParams);
+  }
+
+  async addUserNameToTransactions(userName: string, cardNo: string): Promise<void> {
+    const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
+    console.log('transactions', transactions);
+    const updatePromises = [];
+    for (const transaction of transactions.Items) {
+      const transactionId = transaction.transaction_id.S;
+      const updates: Record<string, AttributeValue> = {user_name: {S: userName}};
+      updatePromises.push(
+        this.repository.patchItem('Transactions', 'transaction_id', transactionId, updates),
+      );
+    }
+    await Promise.all(updatePromises);
+    console.log('✅ Successfully updated transactions with user_name.');
+  }
+
+  async checkAttrChange(oldImage: any, newImage: any): Promise<string[]> {
+    if (!newImage || !oldImage) return [];
+    return Object.keys(oldImage)
+      .filter((key) => JSON.stringify(newImage[key]) !== JSON.stringify(oldImage[key]))
+      .map((key) => key);
+  }
+
+  async manageDynamodbStream(oldImage: any, newImage: any, eventName: string): Promise<void> {
+    const changedAttributes = await this.checkAttrChange(oldImage, newImage);
+    const newUserName = newImage.user_name?.S;
+    const newCardNo = newImage.card_no?.S;
+    const oldCardNo = oldImage?.card_no?.S;
+    switch (eventName) {
+      // if the event is an INSERT, add the user_name to the transactions
+      case 'INSERT':
+        await this.addUserNameToTransactions(newImage.user_name.S, newImage.card_no.S);
+        break;
+      // if the event is a MODIFY, process the updated item
+      case 'MODIFY':
+        // if no changes detected, skip processing
+        if (changedAttributes.length === 0) {
+          console.log('No changes detected in the item, skipping processing.');
+          return;
+        }
+        // else, process the updated item
+        console.log('Detected MODIFY event, processing updated item.');
+        await this.processCardMappingUpdate(newUserName, newCardNo, oldCardNo, changedAttributes);
+        break;
+      // if the event is a REMOVE, no action is needed
+      case 'REMOVE':
+        console.log('Detected REMOVE event, no action needed.');
+        break;
+      default:
+        console.log(`Unhandled event type: ${eventName}`);
+    }
+  }
+
+  async updateTransactionsWithUserName(cardNo: string, userName: string): Promise<void> {
+    if (!cardNo || !userName) return;
+    console.log(`🚀 Updating transactions for card_no: ${cardNo} with user_name: ${userName}`);
+
+    const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
+    const updatePromises = transactions.Items.map((transaction) => {
+      const transactionId = transaction.transaction_id.S;
+      return this.repository.patchItem('Transactions', 'transaction_id', transactionId, {
+        user_name: {S: userName},
+      });
+    });
+
+    await Promise.all(updatePromises);
+    console.log('✅ Successfully updated transactions with new user_name.');
+  }
+
+  async removeUserNameFromCard(cardNo: string): Promise<void> {
+    if (!cardNo) return;
+    const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
+    const removePromises = transactions.Items.map((transaction) =>
+      this.repository.removeAttr('Transactions', 'transaction_id', transaction.transaction_id.S, [
+        'user_name',
+      ]),
+    );
+    await Promise.all(removePromises);
+  }
+
+  async processCardMappingUpdate(
+    newUserName: string,
+    newCardNo: string,
+    oldCardNo: string,
+    changedAttributes: string[],
+  ): Promise<void> {
+    // if card_no is updated that means we need to remove the username from the old card_no and add it to the new card_no
+    // if both card_no and username are updated then also we have to remove the username from the old card_no and add the new username to the new card_no
+    // if only username is updated then we only need to update the username with the same cardNo
+    if (changedAttributes.includes('card_no')) {
+      await this.removeUserNameFromCard(oldCardNo);
+      await this.updateTransactionsWithUserName(newCardNo, newUserName);
+    } else if (changedAttributes.includes('user_name')) {
+      await this.updateTransactionsWithUserName(oldCardNo, newUserName);
+    } else {
+      console.log('⚠️ No relevant changes detected. Skipping update.');
+    }
+  }
+
+  async checkUniqueAttr(params: {
+    email?: string;
+    card_no?: string;
+    user_name?: string;
+  }): Promise<void> {
+    const indexMapping: Record<string, string> = {
+      email: 'UserEmailIndex',
+      card_no: 'CardNoIndex',
+      user_name: 'UserNameIndex',
+    };
+
+    await Promise.all(
+      Object.entries(params)
+        .filter(([, paramValue]) => paramValue) // Filter out undefined/null values
+        .map(async ([paramType, paramValue]) => {
+          const indexName = indexMapping[paramType];
+          if (!indexName) return; // Skip if paramType isn't in indexMapping
+
+          console.log(`${paramType}: Checking uniqueness for value ${paramValue}`);
+
+          const existingMapping = await this.fetchMappingByAttr(indexName, paramType, paramValue);
+          const existingItem = existingMapping.Items[0];
+
+          if (existingItem?.[paramType]?.S === paramValue) {
+            throw new ValidationError(
+              `${paramType.replace('_', ' ')} ${paramValue} is already in use.`,
+            );
+          }
+        }),
+    );
+  }
+
   /**
    * Populates Card Mapping Table.
    *
@@ -15,7 +173,13 @@ export class CardMappingService {
    * @returns A Promise that resolves to the PutObjectCommandOutput.
    */
   async populateCardMappingTable(item: any): Promise<any> {
-    console.log('item', item);
+    if (!item.email || !item.user_name || !item.card_no) {
+      throw new Error('Email, username, and card_no are required fields.');
+    }
+    const params = {email: item.email, card_no: item.card_no, user_name: item.user_name};
+    await this.checkUniqueAttr(params);
+    // Insert only if email, username, and card_no are all unique
+    console.info(`Inserting new item...`);
     return await this.repository.writeItem(item);
   }
 
@@ -27,6 +191,26 @@ export class CardMappingService {
    * @returns A Promise that resolves to the PutObjectCommandOutput.
    */
   async patchCardMappingTable(mappingId: any, item: any): Promise<any> {
-    return await this.repository.patchItem(mappingId, item);
+    const indexMapping: Record<string, string> = {
+      user_name: 'UserNameIndex',
+      email: 'UserEmailIndex',
+      card_no: 'CardNoIndex',
+    };
+    const updates: Record<string, AttributeValue> = {};
+    // Run all uniqueness checks concurrently
+    await Promise.all(
+      Object.entries(indexMapping)
+        .filter(([key]) => item[key]) // Filter out missing fields
+        .map(async ([key, indexName]) => {
+          await this.checkUniqueAttr({[key]: item[key]}); // Use `key` directly
+          updates[key] = {S: item[key]}; // Use `key` directly
+        }),
+    );
+    return await this.repository.patchItem(
+      'Credit_Card_Mappings',
+      'mapping_id',
+      mappingId,
+      updates,
+    );
   }
 }
