@@ -82,6 +82,13 @@ export class PatchItemCommandFactory implements IPatchItemCommandFactory {
   }
 }
 
+@injectable()
+export class RemoveItemCommandFactory {
+  create(params: UpdateItemCommandInput): UpdateItemCommand {
+    return new UpdateItemCommand(params);
+  }
+}
+
 /**
  * Factory for creating QueryCommand instances.
  */
