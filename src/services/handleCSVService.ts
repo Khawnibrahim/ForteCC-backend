@@ -54,6 +54,7 @@ export class HandleCSVService implements IHandleCSVService {
       debit: {N: (row[keys[5]] || '0').toString()},
       credit: {N: (row[keys[6]] || '0').toString()},
       isReceiptUploaded: {N: '0'},
+      isReviewed: {N: '0'},
     }));
   }
 
