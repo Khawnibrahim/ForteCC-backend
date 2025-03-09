@@ -89,6 +89,7 @@ export const IBatchGetItemCommandFactory = Symbol('IBatchGetItemCommandFactory')
  */
 export const IPatchItemCommandFactory = Symbol('IPatchItemCommandFactory');
 
+export const IRemoveItemCommandFactory = Symbol('IRemoveItemCommandFactory');
 /**
  * Factory for creating IScanCommandFactory instances.
  */
@@ -143,6 +144,10 @@ export interface IBatchWriteItemCommandFactory {
  * Factory for creating BatchWriteItemCommand instances.
  */
 export interface IPatchItemCommandFactory {
+  create(params: UpdateItemCommandInput): UpdateItemCommand;
+}
+
+export interface IRemoveItemCommandFactory {
   create(params: UpdateItemCommandInput): UpdateItemCommand;
 }
 
@@ -279,9 +284,19 @@ export interface ICardMappingService {
    * @param event - The S3 event.
    * @returns A Promise that resolves when the processing is complete.
    */
-  patchCardMappingTable(ID: any, item: any): Promise<UpdateItemCommandOutput>;
+  patchCardMappingTable(mappingId: any, item: any): Promise<UpdateItemCommandOutput>;
+  addUserNameToTransactions(newItem: string, oldItem: string, eventName: string): Promise<any>;
+  processCardMappingUpdate(
+    newUserName: string,
+    newCardNo: string,
+    oldCardNo: string,
+    changedAttributes: string[],
+  ): Promise<any>;
+  updateTransactionsWithUserName(cardNo: string, userName: string): Promise<void>;
+  removeUserNameFromCard(cardNo: string): Promise<void>;
+  manageDynamodbStream(oldImage: any, newImage: any, record: any): Promise<void>;
+  checkAttrChange(oldImage: any, newImage: any);
 }
-
 /**
  * Service for handling Notifications.
  */
@@ -358,12 +373,19 @@ export interface IRepository {
    * @param record - The fields and values to update.
    * @returns A Promise that resolves to the UpdateItemCommandOutput.
    */
-  patchItem(id: string, record: any): Promise<UpdateItemCommandOutput>;
+  patchItem(
+    tableName: string,
+    idType: string,
+    recordId: string,
+    updates: any,
+  ): Promise<UpdateItemCommandOutput>;
   patchTransaction(transactionId: string, item: any): Promise<any>;
   queryItems(params: any): Promise<any>;
   queryItemsWithIndex(params: any): Promise<any>;
-  scanCreditCardMappings(): Promise<any>;
+  scanTable(tableName: string): Promise<any>;
   retrieveReceipt(key: any): Promise<any>;
+  updateTransactionsWithUserName(transactions: any, item: any): Promise<any>;
+  removeAttr(tableName: string, idType: string, id: string, removeAttrs: string[]);
 }
 
 /**
