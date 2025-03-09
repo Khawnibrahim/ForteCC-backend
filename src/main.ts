@@ -13,6 +13,7 @@ import {
   IHandleCSVService,
   IGetObjectCommandFactory,
   IPatchItemCommandFactory,
+  IRemoveItemCommandFactory,
   IBatchWriteItemCommandFactory,
   IDynamoQueryParamsFactory,
   IDynamoQueryWithIndexParamsFactory,
@@ -29,6 +30,7 @@ import {
   GetObjectCommandFactory,
   BatchWriteItemCommandFactory,
   PatchItemCommandFactory,
+  RemoveItemCommandFactory,
   DynamoQueryWithIndexParamsFactory,
   DynamoQueryParamsFactory,
   SESCommandFactory,
@@ -83,6 +85,7 @@ container.register(IBatchWriteItemCommandFactory, {useClass: BatchWriteItemComma
  */
 container.register(IPatchItemCommandFactory, {useClass: PatchItemCommandFactory});
 
+container.register(IRemoveItemCommandFactory, {useClass: RemoveItemCommandFactory});
 /**
  * Registers the ScanCommandFactory as a dependency.
  */
