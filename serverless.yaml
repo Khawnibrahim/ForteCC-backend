@@ -5,6 +5,7 @@ provider:
   runtime: nodejs18.x
   region: us-east-1
   stackName: stack-accounting-ccp
+  profile: 846365041524_AdministratorAccess
   environment:
     RECEIPT_BUCKET_NAME: stack-accounting-ccp-tworeceipts-bucket-dev
     BUCKET_NAME: ${self:provider.stackName}-bucket-${opt:stage, 'dev'}
@@ -29,15 +30,21 @@ provider:
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/CardNoIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/ReceiptStatusIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/UserNameIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/ReviewStatusIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/UserEmailIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/UserNameIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/CardNoIndex
 
     # Permissions for S3
     - Effect: Allow
       Action:
+        - s3:ListBucket
         - s3:PutObject
         - s3:GetObject
         - s3:DeleteObject
+        - s3:GetBucketNotification
       Resource:
         - arn:aws:s3:::${self:provider.environment.BUCKET_NAME}/*
         - arn:aws:s3:::${self:provider.environment.RECEIPT_BUCKET_NAME}/*
@@ -52,62 +59,6 @@ provider:
 ################
 resources:
   Resources:
-    #########################
-    #      Cognito          #
-    #########################
-    CognitoUserPool:
-      Type: AWS::Cognito::UserPool
-      Properties:
-        UserPoolName: CCManagementPool
-        Policies:
-          PasswordPolicy:
-            MinimumLength: 8
-            RequireUppercase: true
-            RequireLowercase: true
-            RequireNumbers: true
-            RequireSymbols: false
-        AutoVerifiedAttributes:
-          - email
-        VerificationMessageTemplate:
-          DefaultEmailOption: CONFIRM_WITH_LINK
-          EmailMessageByLink: "Please confirm your account by clicking on this link: {##Verify Email##}"
-          EmailSubject: "Confirm your account"
-        UsernameAttributes:
-          - email
-        Schema:
-          - Name: email
-            AttributeDataType: String
-            Required: true
-            Mutable: false # Email cannot be changed after sign-up
-          - Name: role
-            AttributeDataType: String
-            Mutable: true
-            Required: false # Used to differentiate admins and employees
-          - Name: preferred_username
-            AttributeDataType: String
-            Required: true
-            Mutable: false # Ensure username is immutable
-    CognitoUserPoolDomain:
-      Type: AWS::Cognito::UserPoolDomain
-      Properties:
-        Domain: fortecc
-        UserPoolId:
-          Ref: CognitoUserPool
-    CognitoUserPoolClient:
-      Type: AWS::Cognito::UserPoolClient
-      Properties:
-        UserPoolId:
-          Ref: CognitoUserPool
-        ClientName: MyUserPoolClient
-        GenerateSecret: false
-        ExplicitAuthFlows:
-          - ALLOW_USER_PASSWORD_AUTH
-          - ALLOW_REFRESH_TOKEN_AUTH
-          - ALLOW_USER_SRP_AUTH
-        SupportedIdentityProviders:
-          - COGNITO
-        CallbackURLs:
-          - https://main.dj77gqqr6qxub.amplifyapp.com/signin/employee
     #########################
     #      S3 BUCKET        #
     #########################
@@ -148,6 +99,10 @@ resources:
             AttributeType: N
           - AttributeName: card_no
             AttributeType: S
+          - AttributeName: user_name
+            AttributeType: S
+          - AttributeName: isReviewed
+            AttributeType: N
         KeySchema:
           - AttributeName: transaction_id
             KeyType: HASH
@@ -167,6 +122,18 @@ resources:
                 KeyType: HASH
             Projection:
               ProjectionType: ALL
+          - IndexName: ReviewStatusIndex
+            KeySchema:
+              - AttributeName: isReviewed
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: UserNameIndex
+            KeySchema:
+              - AttributeName: user_name
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
 
     CreditCardMappingsTable:
       Type: AWS::DynamoDB::Table
@@ -175,16 +142,34 @@ resources:
         AttributeDefinitions:
           - AttributeName: mapping_id
             AttributeType: S
+          - AttributeName: email
+            AttributeType: S
           - AttributeName: user_name
+            AttributeType: S
+          - AttributeName: card_no
             AttributeType: S
         KeySchema:
           - AttributeName: mapping_id
             KeyType: HASH
         BillingMode: PAY_PER_REQUEST
+        StreamSpecification:
+          StreamViewType: NEW_AND_OLD_IMAGES
         GlobalSecondaryIndexes:
+          - IndexName: UserEmailIndex
+            KeySchema:
+              - AttributeName: email
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
           - IndexName: UserNameIndex
             KeySchema:
               - AttributeName: user_name
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: CardNoIndex
+            KeySchema:
+              - AttributeName: card_no
                 KeyType: HASH
             Projection:
               ProjectionType: ALL
@@ -204,14 +189,6 @@ resources:
       Value: !Ref CreditCardMappingsTable
       Export:
         Name: CreditCardMappingsTableName
-    CognitoUserPoolId:
-      Value: !Ref CognitoUserPool
-      Export:
-        Name: CognitoUserPoolId
-    CognitoUserPoolClientId:
-      Value: !Ref CognitoUserPoolClient
-      Export:
-        Name: CognitoUserPoolClientId
 #############################
 #       LAMBDA FUNCTIONS    #
 #############################
@@ -222,6 +199,31 @@ functions:
     events:
       - s3:
           bucket: ${self:provider.environment.BUCKET_NAME}
+          events: s3:ObjectCreated:*
+          existing: true
+    environment:
+      TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE}
+    timeout: 15
+
+  # Lambda for listening to DynamoDB stream events (inserts on Card_Mappings_table)
+  processCardMappings:
+    handler: dist/src/handler.handleMappingsDynamoDBStream
+    events:
+      - stream:
+          type: dynamodb
+          arn: !GetAtt CreditCardMappingsTable.StreamArn
+          batchSize: 1 # Process one record at a time
+          startingPosition: LATEST # Process only new records
+          enabled: true
+    environment:
+      CREDIT_CARD_MAPPINGS_TABLE: ${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
+      TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE} # Table to update
+  # lambda for processessing receipts from s3
+  processReceipts:
+    handler: dist/src/handler.processReceipts
+    events:
+      - s3:
+          bucket: ${self:provider.environment.RECEIPT_BUCKET_NAME}
           events: s3:ObjectCreated:*
           existing: true
     environment:
@@ -295,6 +297,57 @@ functions:
               - Content-Type
             allowCredentials: false
 
+  scanTable:
+    handler: dist/src/handler.scanTableHandler
+    events:
+      - http:
+          path: /scan/{tableName}
+          method: get
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
+  filterTransactions:
+    handler: dist/src/handler.filterTransactionsHandler
+    events:
+      - http:
+          path: /transactions/filter
+          method: get
+          request:
+            parameters:
+              querystrings:
+                isReviewed: false
+                card_no: false
+                user_name: false
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
+
+
+
+  patchIsReviewed:
+    handler: dist/src/handler.isReviewedHandler
+    events:
+      - http:
+          path: /transaction/isReviewed/{transactionId}
+          method: patch
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
   patchTransactions:
     handler: dist/src/handler.patchTransactionsHandler
     events:
@@ -324,17 +377,6 @@ functions:
               - Authorization
               - Content-Type
             allowCredentials: false
-
-  processReceipts:
-    handler: dist/src/handler.processReceipts
-    events:
-      - s3:
-          bucket: ${self:provider.environment.RECEIPT_BUCKET_NAME}
-          events: s3:ObjectCreated:*
-          existing: true
-    environment:
-      TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE}
-    timeout: 15
 
 plugins:
   - serverless-offline
