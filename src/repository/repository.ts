@@ -9,6 +9,7 @@ import {
   IDynamoQueryParamsFactory,
   IBatchGetItemCommandFactory,
   IScanCommandFactory,
+  IRemoveItemCommandFactory,
 } from '../interfaces';
 import {S3Client, PutObjectOutput, GetObjectOutput} from '@aws-sdk/client-s3';
 import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
@@ -27,8 +28,8 @@ import {
   S3GetParams,
   DynamoBatchParams,
   DynamoPatchParams,
-  DynamoPatchParamsForReceipts,
   DynamoScanParams,
+  DynamoRemoveParams,
 } from './params';
 import {unmarshall} from '@aws-sdk/util-dynamodb';
 
@@ -43,6 +44,7 @@ export class Repository {
     @inject(IBatchWriteItemCommandFactory)
     private batchWriteItemCommandFactory: IBatchWriteItemCommandFactory,
     @inject(IPatchItemCommandFactory) private patchItemCommandFactory: IPatchItemCommandFactory,
+    @inject(IRemoveItemCommandFactory) private removeItemCommandFactory: IRemoveItemCommandFactory,
     @inject(IDynamoQueryWithIndexParamsFactory)
     private dynamoQueryWithIndexParamsFactory: IDynamoQueryWithIndexParamsFactory,
     @inject(IDynamoQueryParamsFactory) private dynamoQueryParamsFactory: IDynamoQueryParamsFactory,
@@ -126,27 +128,15 @@ export class Repository {
    * @param {any} item - The fields and values to update. It could be { username: 'newUsername', email: 'newEmail' }.
    * @returns {Promise<UpdateItemCommandOutput>} - A Promise that resolves to the patch result.
    */
-  async patchItem(mappingId: string, item: any): Promise<UpdateItemCommandOutput> {
+  async patchItem(
+    tableName: string,
+    idType: string,
+    id: string,
+    updates: any,
+  ): Promise<UpdateItemCommandOutput> {
     try {
-      const updates: Record<string, AttributeValue> = {};
-
-      // Check if 'username' exists in the item and add to the update fields
-      if (item.user_name) {
-        updates.user_name = {S: item.user_name}; // Assuming username is a string type
-      }
-
-      // Check if 'email' exists in the item and add to the update fields
-      if (item.email) {
-        updates.email = {S: item.email}; // Assuming email is a string type
-      }
-
-      // Check if 'card_no' exists in the item and add to the update fields
-      if (item.card_no) {
-        updates.card_no = {S: item.card_no}; // Assuming email is a string type
-      }
-
       // Generate DynamoDB UpdateItemCommandInput parameters for patching
-      const params = DynamoPatchParams('mapping_id', mappingId, updates);
+      const params = DynamoPatchParams(tableName, idType, id, updates);
       console.log('params', params);
       if (Object.keys(updates).length === 0) {
         console.info('No fields to update');
@@ -154,9 +144,7 @@ export class Repository {
       }
       // Create the UpdateItemCommand using the factory
       const command = this.patchItemCommandFactory.create(params);
-
-      console.info(`Patching the item with cardNo: ${mappingId}...`);
-
+      console.info(`Patching the item with ${idType}: ${id}...`);
       // Send the command using the DynamoDB client
       return await this.dynamoClient.send(command);
     } catch (err) {
@@ -164,45 +152,12 @@ export class Repository {
     }
   }
 
-  /**
-   * Partially updates an item in DynamoDB (patch operation).
-   *
-   * @param {string} ID - The ID of the item to update (primary key).
-   * @param {any} item - The fields and values to update. It could be { username: 'newUsername', email: 'newEmail' }.
-   * @returns {Promise<UpdateItemCommandOutput>} - A Promise that resolves to the patch result.
-   */
-  async patchTransaction(transactionId: string, item: any): Promise<UpdateItemCommandOutput> {
+  async removeAttr(tableName: string, idType: string, id: string, removeAttrs: string[]) {
     try {
-      const updates: Record<string, AttributeValue> = {};
-
-      // Check if both cost_code and job_no are present in the body
-      if (typeof item === 'string') {
-        if (item) {
-          updates.receiptObjectKey = {S: item};
-        }
-      } else {
-        // If item is an object, check for cost_code and job_no, and add isReceiptUploaded if both are present
-        if (item.cost_code && item.job_no) {
-          updates.cost_code = {S: item.cost_code};
-          updates.job_no = {S: item.job_no};
-          updates.isReceiptUploaded = {N: '1'}; // Only set this if both cost_code and job_no are present
-        }
-      }
-
-      // Generate DynamoDB UpdateItemCommandInput parameters for patching
-      const params = DynamoPatchParamsForReceipts('transaction_id', transactionId, updates);
-      console.log('params', params);
-
-      // Create the UpdateItemCommand using the factory
-      const command = this.patchItemCommandFactory.create(params);
-      console.log('command', command);
-      console.info(`Patching the item with transactionId: ${transactionId}...`);
-
-      // Send the command using the DynamoDB client
+      const params = DynamoRemoveParams(tableName, idType, id, removeAttrs);
+      const command = this.removeItemCommandFactory.create(params);
       return await this.dynamoClient.send(command);
-    } catch (err) {
-      throw new Error(`Error while trying to patch Item: ${err.message}`);
-    }
+    } catch (err) {}
   }
 
   /**
@@ -238,9 +193,9 @@ export class Repository {
    * @param {string[]} cardNos - An array of card numbers to search for in the table.
    * @returns {Promise<any>} - A Promise that resolves to the scan result.
    */
-  async scanCreditCardMappings(cardNos: string[]): Promise<any> {
+  async scanTable(tableName: string): Promise<any> {
     try {
-      const params = DynamoScanParams(); // Create scan parameters
+      const params = DynamoScanParams(tableName); // Create scan parameters
       console.log('Scan parameters:', params);
       const command = this.scanCommandFactory.create(params); // Create scan command using the factory
       console.log('command', command);
