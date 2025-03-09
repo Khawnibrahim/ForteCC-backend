@@ -25,7 +25,6 @@ export class NotificationsService implements INotificationsService {
       table,
       projectionExpression,
     ); // Generate query parameters using the params
-    console.log('working here');
     console.log('queryParams1', queryParams);
     const transactions = await this.repository.queryItemsWithIndex(queryParams);
     console.log('Transactions without receipt:', transactions);
@@ -33,7 +32,7 @@ export class NotificationsService implements INotificationsService {
   }
 
   async getAllRecords() {
-    const scanTable = await this.repository.scanCreditCardMappings();
+    const scanTable = await this.repository.scanTable('Credit_Card_Mappings');
     console.log('secondTableData:', scanTable);
     return scanTable;
   }
