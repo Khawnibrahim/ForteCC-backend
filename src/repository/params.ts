@@ -28,9 +28,10 @@ export const DynamoQueryWithIndexParams = (
   tableName: string,
   projectionExpression?: string,
 ): any => {
+  console.log('value', typeof value);
   const keyConditionExpression = `${column} = :${value}`;
   const expressionAttributeValues = {
-    [`:${value}`]: typeof value === 'number' ? {N: value} : {S: value},
+    [`:${value}`]: typeof value === 'number' ? {N: value.toString()} : {S: value},
   };
 
   return {
@@ -292,7 +293,7 @@ export const secondTableParams = (creditCardNos) => ({
 export const transactionParams = {
   index: 'ReceiptStatusIndex', // Assuming you have an index based on 'credit_card_no'
   column: 'isReceiptUploaded',
-  value: '0',
+  value: 0,
   projectionExpression: 'card_no', // Adjust based on what you need from the second table
   table: 'Transactions',
 };

@@ -58,19 +58,19 @@ export class CardMappingService {
       .map((key) => key);
   }
 
-  async manageDynamodbStream(oldImage: any, newImage: any, eventName: string): Promise<void> {
-    const changedAttributes = await this.checkAttrChange(oldImage, newImage);
+  async manageDynamodbStream(oldImage?: any, newImage?: any, eventName?: string): Promise<void> {
     const newUserName = newImage.user_name?.S;
-    const newCardNo = newImage.card_no?.S;
+    const newCardNo = newImage?.card_no?.S;
     const oldCardNo = oldImage?.card_no?.S;
     switch (eventName) {
       // if the event is an INSERT, add the user_name to the transactions
       case 'INSERT':
-        await this.addUserNameToTransactions(newImage.user_name.S, newImage.card_no.S);
+        await this.addUserNameToTransactions(newUserName, newCardNo);
         break;
       // if the event is a MODIFY, process the updated item
       case 'MODIFY':
         // if no changes detected, skip processing
+        const changedAttributes = await this.checkAttrChange(oldImage, newImage);
         if (changedAttributes.length === 0) {
           console.log('No changes detected in the item, skipping processing.');
           return;
@@ -144,7 +144,7 @@ export class CardMappingService {
       card_no: 'CardNoIndex',
       user_name: 'UserNameIndex',
     };
-
+    console.log('checking');
     await Promise.all(
       Object.entries(params)
         .filter(([, paramValue]) => paramValue) // Filter out undefined/null values

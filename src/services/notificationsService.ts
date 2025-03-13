@@ -17,7 +17,7 @@ export class NotificationsService implements INotificationsService {
   ) {}
 
   async getRecordsByisReceiptUploaded() {
-    const {index, column, value, projectionExpression, table} = transactionParams;
+    const {index, column, value, table, projectionExpression} = transactionParams;
     const queryParams = DynamoQueryWithIndexParams(
       index,
       column,

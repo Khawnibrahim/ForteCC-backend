@@ -35,12 +35,12 @@ export class TransactionsService {
   }: {
     card_no?: string;
     user_name?: string;
-    isReviewed?: string;
+    isReviewed?: number;
   }) {
     let queryParams: QueryCommandInput;
     let indexName: string | undefined;
     let key: string | undefined;
-    let value: string | undefined;
+    let value: string | number | undefined;
     let filterExpression: string | undefined;
     let expressionAttributeValues: Record<string, any> = {};
 
@@ -71,7 +71,7 @@ export class TransactionsService {
     } else if (isReviewed !== undefined) {
       indexName = 'ReviewStatusIndex';
       key = 'isReviewed';
-      value = isReviewedValue.toString();
+      value = isReviewedValue;
     }
 
     if (!indexName || !key || !value) {

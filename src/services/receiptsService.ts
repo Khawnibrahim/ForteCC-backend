@@ -59,17 +59,18 @@ export class ReceiptsService {
     if (typeof item === 'string') {
       updates.receiptObjectKey = {S: item};
     } else {
-      // If item is an object, check for cost_code and job_no, and add isReceiptUploaded if both are present
-      if (item.cost_code && item.job_no) {
-        updates.cost_code = {S: item.cost_code};
-        updates.job_no = {S: item.job_no};
-        updates.isReceiptUploaded = {N: '1'}; // Only set this if both cost_code and job_no are present
+      if (!item.cost_code || !item.job_no) {
+        throw new Error('Both cost_code and job_no are mandatory');
       }
+      // If item is an object, check for cost_
+      updates.cost_code = {S: item.cost_code};
+      updates.job_no = {S: item.job_no};
+      updates.isReceiptUploaded = {N: '1'}; // Only set this if both cost_code and job_no are present
       // Optional fields are updated independently
-      if (item.category) updates.category = {S: item.category};
-      if (item.site) updates.site = {S: item.site};
-      if (item.gl_account) updates.gl_account = {S: item.gl_account};
-      if (item.comment) updates.comment = {S: item.comment};
+      updates.category = {S: item.category || 'N/A'};
+      updates.site = {S: item.site || 'N/A'};
+      updates.gl_account = {S: item.gl_account || 'N/A'};
+      updates.comment = {S: item.comment || 'N/A'};
 
       console.log('category', updates.category);
       console.log('site', updates.site);
