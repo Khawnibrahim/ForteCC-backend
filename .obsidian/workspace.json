@@ -4,21 +4,17 @@
     "type": "split",
     "children": [
       {
-        "id": "caa3bf1d032c2bc2",
+        "id": "035af26acfc87c4c",
         "type": "tabs",
         "children": [
           {
-            "id": "43d203ba2a741f17",
+            "id": "14ef1cb37d2b5bd5",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "ReadMe/03_main.md",
-                "mode": "source",
-                "source": false
-              },
+              "type": "empty",
+              "state": {},
               "icon": "lucide-file",
-              "title": "03_main"
+              "title": "New tab"
             }
           }
         ]
@@ -168,12 +164,12 @@
       "command-palette:Open command palette": false
     }
   },
-  "active": "43d203ba2a741f17",
+  "active": "14ef1cb37d2b5bd5",
   "lastOpenFiles": [
+    "ReadMe/03_main.md",
     "ReadMe/00_handler.md",
     "ReadMe/00_handler.ms",
     "ReadMe/Basics/Dependecy Injection.md",
-    "ReadMe/03_main.md",
     "ReadMe/01_intro.md",
     "ReadMe/02_interface.md",
     "ReadMe/Basics",
