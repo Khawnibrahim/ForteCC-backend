@@ -1,3 +1,11 @@
+/**
+* @fileoverview This file contains factories for creating parameter objects for various AWS SDK commands.
+* It includes factories for S3, DynamoDB, and SES commands.
+* Each factory implements a specific interface and provides a method to create the corresponding command.
+* @Injectable: This decorator is used to mark classes as injectable, allowing them to be used with dependency injection.
+* - This allows the classes to be easily instantiated and managed by a dependency injection container.
+* - The classes can be injected into other classes or functions that require them, promoting loose coupling and better testability.
+*/
 import {
   PutObjectCommand,
   PutObjectCommandInput,
@@ -34,6 +42,8 @@ import {SESParams} from './params';
 
 /**
  * Factory for creating PutObjectCommand instances.
+ * @injectable make this class injectable so that it can be used with dependency injection
+ * @inject this will inject the dependencies including this class 
  */
 @injectable()
 export class PutObjectCommandFactory implements IPutObjectCommandFactory {

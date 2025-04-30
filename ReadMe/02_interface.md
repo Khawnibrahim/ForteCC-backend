@@ -195,3 +195,4 @@ export interface IHandler {
    - New implementations can be added without changing existing code
    - Follows the Open/Closed Principle
 
+---

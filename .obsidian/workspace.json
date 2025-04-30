@@ -11,10 +11,14 @@
             "id": "14ef1cb37d2b5bd5",
             "type": "leaf",
             "state": {
-              "type": "empty",
-              "state": {},
+              "type": "markdown",
+              "state": {
+                "file": "ReadMe/Basics/Dependecy Injection.md",
+                "mode": "source",
+                "source": false
+              },
               "icon": "lucide-file",
-              "title": "New tab"
+              "title": "Dependecy Injection"
             }
           }
         ]
@@ -166,12 +170,12 @@
   },
   "active": "14ef1cb37d2b5bd5",
   "lastOpenFiles": [
-    "ReadMe/03_main.md",
-    "ReadMe/00_handler.md",
-    "ReadMe/00_handler.ms",
-    "ReadMe/Basics/Dependecy Injection.md",
-    "ReadMe/01_intro.md",
     "ReadMe/02_interface.md",
+    "ReadMe/01_intro.md",
+    "ReadMe/00_handler.md",
+    "ReadMe/Basics/Dependecy Injection.md",
+    "ReadMe/03_main.md",
+    "ReadMe/00_handler.ms",
     "ReadMe/Basics",
     "dependency injection.md",
     "README.md"
