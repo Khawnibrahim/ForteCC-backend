@@ -1,0 +1,379 @@
+service: accounting-ccp-infra-prod
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  region: us-east-1
+  stackName: stack-accounting-ccp-prod
+  profile: 194722423385_AdministratorAccess
+  environment:
+    RECEIPT_BUCKET_NAME: stack-accp-receipts-bucket-prod
+    BUCKET_NAME: ${self:provider.stackName}-bucket-${opt:stage, 'prod'}
+    TRANSACTIONS_TABLE: Transactions
+    CREDIT_CARD_MAPPINGS_TABLE: Credit_Card_Mappings
+    SES_SENDER_EMAIL: noreply@fortecc.com
+  iamRoleStatements:
+    # Permissions for DynamoDB
+    - Effect: Allow
+      Action:
+        - dynamodb:Query
+        - dynamodb:PutItem
+        - dynamodb:UpdateItem
+        - dynamodb:GetItem
+        - dynamodb:Scan
+        - dynamodb:BatchWriteItem
+        - dynamodb:ListStreams
+        - dynamodb:DescribeStream
+        - dynamodb:GetRecords
+        - dynamodb:GetShardIterator
+      Resource:
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/CardNoIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/ReceiptStatusIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/UserNameIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/ReviewStatusIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/UserEmailIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/UserNameIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/CardNoIndex
+
+    # Permissions for S3
+    - Effect: Allow
+      Action:
+        - s3:ListBucket
+        - s3:PutObject
+        - s3:GetObject
+        - s3:DeleteObject
+        - s3:GetBucketNotification
+      Resource:
+        - arn:aws:s3:::${self:provider.environment.BUCKET_NAME}/*
+        - arn:aws:s3:::${self:provider.environment.RECEIPT_BUCKET_NAME}/*
+    # Permissions for SES (sending emails)
+    - Effect: Allow
+      Action:
+        - ses:SendEmail
+        - ses:SendRawEmail
+      Resource: arn:aws:ses:${self:provider.region}:*:identity/${self:provider.environment.SES_SENDER_EMAIL}
+################
+#   RESOURCES  #
+################
+resources:
+  Resources:
+    #########################
+    #      S3 BUCKET        #
+    #########################
+    FileUploadBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: ${self:provider.environment.BUCKET_NAME}
+        AccessControl: Private
+    ##########################
+    #     S3 BUCKET POLICY   #
+    ##########################
+    # BucketPolicy:
+    #   Type: AWS::S3::BucketPolicy
+    #   Properties:
+    #     Bucket: !Ref FileUploadBucket
+    #     PolicyDocument:
+    #       Version: "2012-10-17"
+    #       Statement:
+    #         - Effect: Allow
+    #           Principal:
+    #             Service: lambda.amazonaws.com
+    #           Action:
+    #             - s3:GetObject
+    #             - s3:PutObject
+    #             - s3:DeleteObject
+    #           Resource: arn:aws:s3:::${self:provider.environment.BUCKET_NAME}/*
+    #######################
+    #  DYNAMODB TABLE     #
+    #######################
+    TransactionsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.TRANSACTIONS_TABLE}
+        AttributeDefinitions:
+          - AttributeName: transaction_id
+            AttributeType: S
+          - AttributeName: isReceiptUploaded
+            AttributeType: N
+          - AttributeName: card_no
+            AttributeType: S
+          - AttributeName: user_name
+            AttributeType: S
+          - AttributeName: isReviewed
+            AttributeType: N
+        KeySchema:
+          - AttributeName: transaction_id
+            KeyType: HASH
+          # - AttributeName: transaction_date
+          #   KeyType: RANGE
+        BillingMode: PAY_PER_REQUEST
+        GlobalSecondaryIndexes:
+          - IndexName: CardNoIndex
+            KeySchema:
+              - AttributeName: card_no
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: ReceiptStatusIndex
+            KeySchema:
+              - AttributeName: isReceiptUploaded
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: ReviewStatusIndex
+            KeySchema:
+              - AttributeName: isReviewed
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: UserNameIndex
+            KeySchema:
+              - AttributeName: user_name
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+
+    CreditCardMappingsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
+        AttributeDefinitions:
+          - AttributeName: mapping_id
+            AttributeType: S
+          - AttributeName: email
+            AttributeType: S
+          - AttributeName: user_name
+            AttributeType: S
+          - AttributeName: card_no
+            AttributeType: S
+        KeySchema:
+          - AttributeName: mapping_id
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+        StreamSpecification:
+          StreamViewType: NEW_AND_OLD_IMAGES
+        GlobalSecondaryIndexes:
+          - IndexName: UserEmailIndex
+            KeySchema:
+              - AttributeName: email
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: UserNameIndex
+            KeySchema:
+              - AttributeName: user_name
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: CardNoIndex
+            KeySchema:
+              - AttributeName: card_no
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+##################
+#      OUTPUTS   #
+##################
+  Outputs:
+    FileUploadBucketName:
+      Value: !Ref FileUploadBucket
+      Export:
+        Name: FileUploadBucketName
+    TransactionsTableName:
+      Value: !Ref TransactionsTable
+      Export:
+        Name: TransactionsTableName
+    CreditCardMappingsTableName:
+      Value: !Ref CreditCardMappingsTable
+      Export:
+        Name: CreditCardMappingsTableName
+#############################
+#       LAMBDA FUNCTIONS    #
+#############################
+functions:
+  # Lambda for CSV file content parsing
+  processCsvFile:
+    handler: dist/src/handler.handleS3Event
+    events:
+      - s3:
+          bucket: ${self:provider.environment.BUCKET_NAME}
+          events: s3:ObjectCreated:*
+          existing: true
+    environment:
+      TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE}
+    timeout: 15
+
+  # Lambda for listening to DynamoDB stream events (inserts on Card_Mappings_table)
+  processCardMappings:
+    handler: dist/src/handler.handleMappingsDynamoDBStream
+    events:
+      - stream:
+          type: dynamodb
+          arn: !GetAtt CreditCardMappingsTable.StreamArn
+          batchSize: 1 # Process one record at a time
+          startingPosition: LATEST # Process only new records
+          enabled: true
+    environment:
+      CREDIT_CARD_MAPPINGS_TABLE: ${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
+      TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE} # Table to update
+  # lambda for processessing receipts from s3
+  processReceipts:
+    handler: dist/src/handler.processReceipts
+    events:
+      - s3:
+          bucket: ${self:provider.environment.RECEIPT_BUCKET_NAME}
+          events: s3:ObjectCreated:*
+          existing: true
+    environment:
+      TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE}
+    timeout: 15
+  # Lambda for uploading files to S3
+  uploadToS3:
+    handler: dist/src/handler.fileUploadToS3Handler
+    events:
+      - http:
+          path: /upload
+          method: post
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+    environment:
+      BUCKET_NAME: ${self:provider.environment.BUCKET_NAME}
+  # Lambda for processing notifications via cron job
+  processNotifications:
+    handler: dist/src/handler.handleNotifications
+    events:
+      - schedule: 
+          rate: cron(0 12 * * ? *)  # Runs daily at 12:00 PM UTC
+          enabled: true
+    environment:
+      SES_SENDER_EMAIL: ${self:provider.environment.SES_SENDER_EMAIL}  # SES sender email for notifications
+    timeout: 15
+  # Lambda for processing credit card mappings
+  manageCreditCardMappings:
+    handler: dist/src/handler.creditCardMappingsHandler
+    events:
+      - http:
+          path: /credit-card-mappings
+          method: post
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+      - http:
+          path: /credit-card-mappings/{mappingId}
+          method: patch
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+    environment:
+      CREDIT_CARD_MAPPINGS_TABLE: ${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
+    timeout: 15
+
+  fetchTransactions:
+    handler: dist/src/handler.fetchTransactionsHandler
+    events:
+      - http:
+          path: /fetch/transactions
+          method: post
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
+  scanTable:
+    handler: dist/src/handler.scanTableHandler
+    events:
+      - http:
+          path: /scan/{tableName}
+          method: get
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
+  filterTransactions:
+    handler: dist/src/handler.filterTransactionsHandler
+    events:
+      - http:
+          path: /transactions/filter
+          method: get
+          request:
+            parameters:
+              querystrings:
+                isReviewed: false
+                card_no: false
+                user_name: false
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
+  patchIsReviewed:
+    handler: dist/src/handler.isReviewedHandler
+    events:
+      - http:
+          path: /transaction/isReviewed/{transactionId}
+          method: patch
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
+  patchTransactions:
+    handler: dist/src/handler.patchTransactionsHandler
+    events:
+      - http:
+          path: /transaction/{transactionId}
+          method: patch
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+    environment:
+      TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE}
+
+  previewReceipt:
+    handler: dist/src/handler.previewReceiptHandler
+    events:
+      - http:
+          path: /previewReceipt/signedUrl
+          method: post
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
+plugins:
+  - serverless-offline
