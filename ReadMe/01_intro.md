@@ -36,6 +36,7 @@ This is a serverless application built for accounting credit card processing. It
 **Development and Deployment:**
 
 1. **Local Development:**
+   -  Configure the AWS Cli first and then do the other things.
    - Uses `serverless-offline` for local testing
    - Can be run using `npm install` and `sls offline start`
 

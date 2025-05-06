@@ -59,15 +59,26 @@ Responsible for uploading files to storage, such as an S3 bucket. This service w
 
 1. configure the Aws cloud
 
-`aws configure`
+   `aws configure`
+   (refer the ReadMe/InstallationGuide/Local_setup_AWSCLI)
 
 2. install dependencies
 
-`npm install`
+   `npm install`
 
-`npm install -g serverless`
+   `npm install -g serverless`
 
-3. sls deploy
+3. Deploy in different Env:
+
+   **Production**:
+   ` sls deploy --config serverless.prod.yaml --stage prod --aws-profile 194722423385_AdministratorAccess `
+
+   **Dev**:
+   ` sls deploy --config serverless.dev.yaml --stage dev --aws-profile 194722423385_AdministratorAccess `
+
+   - Profile can change so keep that in consideration.
+---
+
 
 # Testing
 
