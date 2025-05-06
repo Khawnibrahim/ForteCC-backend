@@ -534,5 +534,3 @@ In summary:
 - **Interfaces** define the structure and contract of implementations
 - Together they provide both runtime identification and compile-time type safety
 - This combination is a powerful pattern for building maintainable, type-safe applications
-
-Would you like me to explain any specific aspect of constants or interfaces in more detail?
