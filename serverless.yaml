@@ -1,3 +1,4 @@
+# Serverless Framework configuration file for AWS Lambda functions
 service: accounting-ccp-infra
 
 provider:

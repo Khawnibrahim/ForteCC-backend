@@ -1,7 +1,7 @@
 import {inject, injectable} from 'tsyringe';
 import {IRepository} from '../interfaces';
 import {AttributeValue} from '@aws-sdk/client-dynamodb';
-import {DynamoQueryWithIndexParams} from 'src/repository/params';
+import {DynamoQueryWithIndexParams} from '../repository/params';
 import {QueryCommandInput} from '@aws-sdk/client-dynamodb';
 
 /**
