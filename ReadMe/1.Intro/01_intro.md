@@ -37,4 +37,3 @@ This is a serverless application built for accounting credit card processing. It
    - We have the interfaces that the class is extending.
    - We have the registered these classes to the container.
    - We add @injectable for the classes we want to add/register to the container.
-   - 

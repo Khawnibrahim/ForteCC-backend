@@ -4,7 +4,8 @@ Here’s a **complete, OS-specific guide** to install AWS CLI, create a profile,
 
 ## 🖥️ **For macOS**
 
-### ✅ Step 1: Install AWS CLI
+### ✅ Step 1: Install 
+1. AWS CLI
 
 ```bash
 curl "https://awscli.amazonaws.com/AWSCLIV2.pkg" -o "AWSCLIV2.pkg"
@@ -17,6 +18,11 @@ Confirm:
 aws --version
 ```
 
+2. Serverless
+
+```bash
+npm install -g serverless
+```
 ---
 
 ### ✅ Step 2: Get Temporary Credentials
@@ -191,4 +197,3 @@ If the session expires, regenerate from the AWS Console and update the values.
 
 ---
 
-Would you like a script to auto-generate the files from a JSON block copied from Option 2?
