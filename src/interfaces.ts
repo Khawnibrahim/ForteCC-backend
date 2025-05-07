@@ -29,6 +29,8 @@ import {
 import {SendEmailCommand} from '@aws-sdk/client-ses';
 /**
  * Symbol for the S3 client.
+ * runtime token for the S3 client.
+ * This symbol is used to register the S3 client in the dependency injection container.
  */
 export const IS3Client = Symbol('IS3Client');
 
@@ -209,6 +211,8 @@ export interface IDynamoQueryWithIndexParamsFactory {
 
 /**
  * Interface for S3 client operations.
+ * Compile time contract for S3 client operations.
+ * This interface defines the methods that the S3 client should implement.
  */
 export interface IS3Client {
   /**

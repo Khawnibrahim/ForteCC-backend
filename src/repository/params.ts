@@ -1,3 +1,9 @@
+/**
+ * @fileoverview This file contains utility functions to generate parameters for AWS services like DynamoDB and S3.
+ * This are used for various operations such as querying, scanning, and uploading files.
+ * It makes the standardization of parameters easier and more maintainable.
+ */
+
 import dayjs from 'dayjs';
 import {PutObjectCommandInput, GetObjectCommandInput} from '@aws-sdk/client-s3';
 import {
