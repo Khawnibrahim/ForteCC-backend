@@ -16,7 +16,7 @@ jobs:
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v1
         with:
-          role-to-assume: arn:aws:iam::846365041524:role/github-actions-role
+          role-to-assume: arn:aws:iam::194722423385:role/github-pipeline-role
           role-session-name: samplerolesession
           aws-region: us-east-1
       - name: Set up Node.js
@@ -32,4 +32,4 @@ jobs:
       - name: Deploy to AWS
         uses: serverless/github-action@v3.2
         with:
-          args: deploy
+          args: deploy --config serverless.prod.yaml --stage prod
