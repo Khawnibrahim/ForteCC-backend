@@ -23,9 +23,9 @@ jobs:
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v1
         with:
-          role-to-assume: arn:aws:iam::846365041524:role/github-actions-role  # IAM Role for GitHub Actions
-          role-session-name: samplerolesession  # Session name for assuming the role
-          aws-region: us-east-1  # AWS region where Lambda functions are deployed
+          role-to-assume: arn:aws:iam::194722423385:role/github-pipeline-role # IAM Role for GitHub Actions
+          role-session-name: samplerolesession # Session name for assuming the role
+          aws-region: us-east-1 # AWS region where Lambda functions are deployed
 
       # Step 3️⃣ - Set up Node.js environment
       - name: Set up Node.js
