@@ -60,7 +60,8 @@ Responsible for uploading files to storage, such as an S3 bucket. This service w
 1. configure the Aws cloud
 
    `aws configure`
-   (refer the ReadMe/InstallationGuide/Local_setup_AWSCLI)
+   
+   [Detailed Configuration on AWS CLI setup](./ReadMe/2.InstallationGuide/Local_setup_AWSCLI.md)
 
 2. install dependencies
 
@@ -71,10 +72,10 @@ Responsible for uploading files to storage, such as an S3 bucket. This service w
 3. Deploy in different Env:
 
    **Production**:
-   ` sls deploy --config serverless.prod.yaml --stage prod --aws-profile 194722423385_AdministratorAccess `
+   ` sls deploy --config serverless.prod.yaml --stage prod --aws-profile <example_Profile_Name> `
 
    **Dev**:
-   ` sls deploy --config serverless.dev.yaml --stage dev --aws-profile 194722423385_AdministratorAccess `
+   ` sls deploy --config serverless.dev.yaml --stage dev --aws-profile <example_Profile_Name> `
 
    - Profile can change so keep that in consideration.
 ---

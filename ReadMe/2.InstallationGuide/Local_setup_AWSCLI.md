@@ -1,7 +1,3 @@
-Here’s a **complete, OS-specific guide** to install AWS CLI, create a profile, and configure it with temporary session token credentials (Option 2 from AWS Console):
-
----
-
 ## 🖥️ **For macOS**
 
 ### ✅ Step 1: Install 
@@ -46,7 +42,7 @@ Go to AWS Console:
 Run:
 
 ```bash
-aws configure --profile 846365041524_AdministratorAccess
+aws configure --profile <aws dev Profile>
 ```
 
 When prompted, enter the `access_key_id`, `secret_access_key`, region, and output format (e.g. `json`).
@@ -103,7 +99,7 @@ Same as macOS:
 In Command Prompt:
 
 ```cmd
-aws configure --profile 846365041524_AdministratorAccess
+aws configure --profile <aws dev Profile>
 ```
 
 Then open the following files:
@@ -114,7 +110,7 @@ Then open the following files:
 **credentials**
 
 ```ini
-[846365041524_AdministratorAccess]
+[<aws dev Profile>]
 aws_access_key_id = YOUR_ACCESS_KEY
 aws_secret_access_key = YOUR_SECRET_KEY
 aws_session_token = YOUR_SESSION_TOKEN
@@ -123,7 +119,7 @@ aws_session_token = YOUR_SESSION_TOKEN
 **config**
 
 ```ini
-[profile 846365041524_AdministratorAccess]
+[profile <aws dev Profile>]
 region = us-east-1
 output = json
 ```
@@ -161,7 +157,7 @@ Same steps:
 ### ✅ Step 3: Configure the Profile
 
 ```bash
-aws configure --profile 846365041524_AdministratorAccess
+aws configure --profile <aws dev Profile>
 ```
 
 Then manually edit:
@@ -169,7 +165,7 @@ Then manually edit:
 **`~/.aws/credentials`**
 
 ```ini
-[846365041524_AdministratorAccess]
+[<aws dev Profile>]
 aws_access_key_id = YOUR_ACCESS_KEY
 aws_secret_access_key = YOUR_SECRET_KEY
 aws_session_token = YOUR_SESSION_TOKEN
@@ -178,7 +174,7 @@ aws_session_token = YOUR_SESSION_TOKEN
 **`~/.aws/config`**
 
 ```ini
-[profile 846365041524_AdministratorAccess]
+[profile <aws dev Profile>]
 region = us-east-1
 output = json
 ```
@@ -190,7 +186,7 @@ output = json
 Run:
 
 ```bash
-aws sts get-caller-identity --profile 846365041524_AdministratorAccess
+aws sts get-caller-identity --profile <aws dev Profile>
 ```
 
 If the session expires, regenerate from the AWS Console and update the values.

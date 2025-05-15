@@ -4,7 +4,7 @@ This is a serverless application built for accounting credit card processing. It
 **Key Components:**
 
 1. **Architecture:**
-   - Serverless architecture using AWS Lambda
+   - Serverless architecture using Serverless Framework
    - TypeScript-based implementation
    - Follows a clean, modular structure with clear separation of concerns
 
@@ -26,9 +26,9 @@ This is a serverless application built for accounting credit card processing. It
 
 4. **Project Structure:**
    - `src/`: Main source code directory
-     - `handler.ts`: Main Lambda handler
+     - `handler.ts`: Main Lambda handlers list
      - `interfaces.ts`: TypeScript interfaces
-     - `main.ts`: Application entry point
+     - `main.ts`: Application entry point and dependecy registration in IOC containers.[link](../3.CodeFileNotes/main.md)
      - `repository/`: Data access layer
      - `services/`: Business logic services
      - `tests/`: Test files

@@ -51,7 +51,7 @@ import { ReceiptsService } from './services/receiptsService';
 ```
 
 ---
-When to use registeerInstance, register and resolve
+When to use registerInstance, register and resolve
 ```
 
                  ┌────────────────────────────┐
