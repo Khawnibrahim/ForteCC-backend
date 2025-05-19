@@ -117,7 +117,7 @@ export const patchTransactionsHandler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
   try {
-    await jwtAuthMiddleware(event);
+    // await jwtAuthMiddleware(event);
     const transactionId = event.pathParameters.transactionId;
     const body = JSON.parse(event.body);
     const patchItem = await receiptsService.patchTransactions(transactionId, body);
