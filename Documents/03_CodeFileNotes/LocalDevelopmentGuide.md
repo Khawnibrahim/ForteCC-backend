@@ -44,12 +44,12 @@
 
 #### Production Environment
 ```bash
-sls deploy --config serverless.prod.yaml --stage prod --aws-profile 194722423385_AdministratorAccess
+sls deploy --config serverless.prod.yaml --stage prod --aws-profile XYZ_AdministratorAccess
 ```
 
 #### Development Environment
 ```bash
-sls deploy --config serverless.dev.yaml --stage dev --aws-profile 194722423385_AdministratorAccess
+sls deploy --config serverless.dev.yaml --stage dev --aws-profile XYZ_AdministratorAccess
 ```
 
 Note: The AWS profile name may vary based on your configuration.

@@ -33,18 +33,18 @@ npm install -g serverless
 
 **Step 3: Configure Profile**  
 ```bash
-aws configure --profile 846365041524_AdministratorAccess
+aws configure --profile XYZ_AdministratorAccess
 ```
 - Manually edit **`~/.aws/credentials`**:
   ```ini
-  [846365041524_AdministratorAccess]
+  [XYZ_AdministratorAccess]
   aws_access_key_id = YOUR_ACCESS_KEY
   aws_secret_access_key = YOUR_SECRET_KEY
   aws_session_token = YOUR_SESSION_TOKEN
   ```
 - Edit **`~/.aws/config`**:
   ```ini
-  [profile 846365041524_AdministratorAccess]
+  [profile XYZ_AdministratorAccess]
   region = us-east-1
   output = json
   ```
@@ -64,7 +64,7 @@ Same as macOS: Use AWS Console to generate **Option 2 CLI credentials**.
 
 **Step 3: Configure Profile**  
 ```cmd
-aws configure --profile 846365041524_AdministratorAccess
+aws configure --profile XYZ_AdministratorAccess
 ```
 - Edit **`C:\Users\<YourUsername>\.aws\credentials`** and **`config`** as shown in the macOS section.
 
@@ -100,7 +100,7 @@ Same as macOS for credentials and profile setup.
 
 ## ☁️ **Deploying to AWS**
 1. **Ensure AWS CLI is configured**  
-   Use the profile created earlier (e.g., `846365041524_AdministratorAccess`).
+   Use the profile created earlier (e.g., `XYZ_AdministratorAccess`).
 
 2. **Install dependencies** (if not already done):  
    ```bash
@@ -111,21 +111,21 @@ Same as macOS for credentials and profile setup.
 3. **Deploy to an environment**  
    - **Production**:  
      ```bash
-     sls deploy --config serverless.prod.yaml --stage prod --aws-profile 846365041524_AdministratorAccess
+     sls deploy --config serverless.prod.yaml --stage prod --aws-profile XYZ_AdministratorAccess
      ```
    - **Development**:  
      ```bash
-     sls deploy --config serverless.dev.yaml --stage dev --aws-profile 846365041524_AdministratorAccess
+     sls deploy --config serverless.dev.yaml --stage dev --aws-profile XYZ_AdministratorAccess
      ```
 
-   ⚠️ **Note**: Replace the profile name (`846365041524_AdministratorAccess`) with your configured profile.  
+   ⚠️ **Note**: Replace the profile name (`XYZ_AdministratorAccess`) with your configured profile.  
 
 ---
 
 ## 🔍 **Verification**
 - Test credentials:  
   ```bash
-  aws sts get-caller-identity --profile 846365041524_AdministratorAccess
+  aws sts get-caller-identity --profile XYZ_AdministratorAccess
   ```
 - If credentials expire, regenerate them in the AWS Console and update `~/.aws/credentials`.
 
