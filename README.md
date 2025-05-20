@@ -23,6 +23,7 @@ Here's an improved and expanded version of the API documentation:
    - npm 8.x+
 
 2. **Installation**:
+   [Installation Guide](./Documents/02_InstallationGuide/Local_setup_AWSCLI.md)
    ```bash
    git clone https://github.com/your-repo/accounting-api.git
    cd accounting-api
@@ -39,7 +40,10 @@ Here's an improved and expanded version of the API documentation:
   - Set up temporary credentials for IAM roles
 
 ### 4. Local Development
+
+- [Code Guide](./Documents/03_CodeFileNotes/)
 - **Environment Variables**:
+  
   ```env
   # .env.example
   RECEIPT_BUCKET_NAME=accounting-receipts-prod
@@ -63,34 +67,35 @@ Here's an improved and expanded version of the API documentation:
 
 
 **Local Testing**:
-- Use Postman collection (`docs/Postman_Collection.json`)
+- [Testing Guide](./Documents/04_Testing/)
+<!-- - Use Postman collection (`docs/Postman_Collection.json`)
 - Example curl request:
   ```bash
   curl -X POST http://localhost:3000/transactions \
     -H 'Content-Type: application/json' \
     -H 'Authorization: Bearer YOUR_TOKEN' \
     -d '{"amount": 100.50, "cardId": "card_123"}'
-  ```
+  ``` -->
 
 ### 5. Deployment
 **Staging Environment**:
 ```bash
 sls deploy --config serverless.dev.yaml --stage dev \
-  --aws-profile 194722422385_AdministratorAccess
+  --aws-profile XYZ_AdministratorAccess
 ```
 
 **Production Environment**:
 ```bash
 sls deploy --config serverless.prod.yaml --stage prod \
-  --aws-profile 194722422385_AdministratorAccess
+  --aws-profile XYZ_AdministratorAccess
 ```
 
-**Deployment Architecture**:
+<!-- **Deployment Architecture**:
 ```
 API Gateway → Lambda → DynamoDB
-                ↓     ↗
-                S3   SES
-```
+                ↓     
+                S3   
+``` -->
 <!-- 
 ### 6. API Reference
 
@@ -119,7 +124,7 @@ API Gateway → Lambda → DynamoDB
 }
 ``` -->
 
-### 7. Security
+### 6. Security
 **Authentication**:
 - AWS IAM authentication required
 - Requests must be signed using AWS Signature Version 4
@@ -146,7 +151,7 @@ allowedHeaders:
   - X-Amz-Date
 ```
 
-### 8. Error Handling
+### 7. Error Handling
 **Common HTTP Status Codes**:
 - 400 Bad Request - Invalid request body
 - 403 Forbidden - Missing/invalid credentials
@@ -163,7 +168,7 @@ allowedHeaders:
 }
 ``` -->
 
-### 9. Monitoring & Troubleshooting
+### 8. Monitoring & Troubleshooting
 **CloudWatch Metrics**:
 - API Gateway: 4xx/5xx errors, latency
 - Lambda: Invocation count, duration, errors

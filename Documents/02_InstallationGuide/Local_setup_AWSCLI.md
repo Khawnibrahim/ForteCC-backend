@@ -1,198 +1,137 @@
-Here’s a **complete, OS-specific guide** to install AWS CLI, create a profile, and configure it with temporary session token credentials (Option 2 from AWS Console):
+Here’s the integrated guide with the additional sections for running locally and deploying to AWS:
 
 ---
 
-## 🖥️ **For macOS**
+# **AWS CLI Setup & Application Deployment Guide**
 
-### ✅ Step 1: Install 
-1. AWS CLI
+---
 
+## 🖥️ **OS-Specific AWS CLI Installation & Configuration**
+
+_(Choose your OS below)_
+
+### 🍎 **macOS**
+**Step 1: Install AWS CLI & Serverless**  
 ```bash
+# Install AWS CLI
 curl "https://awscli.amazonaws.com/AWSCLIV2.pkg" -o "AWSCLIV2.pkg"
 sudo installer -pkg AWSCLIV2.pkg -target /
-```
+aws --version  # Verify installation
 
-Confirm:
-
-```bash
-aws --version
-```
-
-2. Serverless
-
-```bash
+# Install Serverless globally
 npm install -g serverless
 ```
----
 
-### ✅ Step 2: Get Temporary Credentials
+**Step 2: Get Temporary Credentials**  
+1. Go to AWS Console > IAM > Users > **Security credentials**.  
+2. Under **CLI credentials (Option 2)**, generate credentials.  
+3. Copy:  
+   - `aws_access_key_id`  
+   - `aws_secret_access_key`  
+   - `aws_session_token`  
+   - Region (e.g., `us-east-1`)
 
-Go to AWS Console:
-
-1. Navigate to **Access Console**
-2. Scroll to **"CLI credentials (Option 2)"**
-3. Click **"Generate CLI credentials"** (if not already generated)
-4. Copy:
-
-   * `aws_access_key_id`
-   * `aws_secret_access_key`
-   * `aws_session_token`
-   * Region
-
----
-
-### ✅ Step 3: Configure the Profile
-
-Run:
-
+**Step 3: Configure Profile**  
 ```bash
 aws configure --profile 846365041524_AdministratorAccess
 ```
-
-When prompted, enter the `access_key_id`, `secret_access_key`, region, and output format (e.g. `json`).
-
-Now **edit `~/.aws/credentials`**:
-
-```ini
-[846365041524_AdministratorAccess]
-aws_access_key_id = YOUR_ACCESS_KEY
-aws_secret_access_key = YOUR_SECRET_KEY
-aws_session_token = YOUR_SESSION_TOKEN
-```
-
-And edit `~/.aws/config`:
-
-```ini
-[profile 846365041524_AdministratorAccess]
-region = us-east-1
-output = json
-```
+- Manually edit **`~/.aws/credentials`**:
+  ```ini
+  [846365041524_AdministratorAccess]
+  aws_access_key_id = YOUR_ACCESS_KEY
+  aws_secret_access_key = YOUR_SECRET_KEY
+  aws_session_token = YOUR_SESSION_TOKEN
+  ```
+- Edit **`~/.aws/config`**:
+  ```ini
+  [profile 846365041524_AdministratorAccess]
+  region = us-east-1
+  output = json
+  ```
 
 ---
 
-## 🖥️ **For Windows**
+### 🪟 **Windows**
+**Step 1: Install AWS CLI**  
+1. Download [AWSCLIV2.msi](https://awscli.amazonaws.com/AWSCLIV2.msi) and run the installer.  
+2. Verify in Command Prompt:  
+   ```cmd
+   aws --version
+   ```
 
-### ✅ Step 1: Install AWS CLI
+**Step 2: Get Temporary Credentials**  
+Same as macOS: Use AWS Console to generate **Option 2 CLI credentials**.
 
-1. Download: [https://awscli.amazonaws.com/AWSCLIV2.msi](https://awscli.amazonaws.com/AWSCLIV2.msi)
-2. Run the installer.
-3. Confirm in Command Prompt:
-
-```cmd
-aws --version
-```
-
----
-
-### ✅ Step 2: Get Temporary Credentials
-
-Same as macOS:
-
-* Go to **IAM > Users > Security credentials**
-* Generate Option 2 CLI credentials
-* Copy:
-
-  * Access key
-  * Secret key
-  * Session token
-
----
-
-### ✅ Step 3: Configure the Profile
-
-In Command Prompt:
-
+**Step 3: Configure Profile**  
 ```cmd
 aws configure --profile 846365041524_AdministratorAccess
 ```
-
-Then open the following files:
-
-* `C:\Users\<YourUsername>\.aws\credentials`
-* `C:\Users\<YourUsername>\.aws\config`
-
-**credentials**
-
-```ini
-[846365041524_AdministratorAccess]
-aws_access_key_id = YOUR_ACCESS_KEY
-aws_secret_access_key = YOUR_SECRET_KEY
-aws_session_token = YOUR_SESSION_TOKEN
-```
-
-**config**
-
-```ini
-[profile 846365041524_AdministratorAccess]
-region = us-east-1
-output = json
-```
+- Edit **`C:\Users\<YourUsername>\.aws\credentials`** and **`config`** as shown in the macOS section.
 
 ---
 
-## 🖥️ **For Linux**
-
-### ✅ Step 1: Install AWS CLI
-
+### 🐧 **Linux**
+**Step 1: Install AWS CLI**  
 ```bash
 curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
 unzip awscliv2.zip
 sudo ./aws/install
-```
-
-Confirm:
-
-```bash
 aws --version
 ```
 
----
-
-### ✅ Step 2: Get Temporary Credentials
-
-Same steps:
-
-* AWS Console > IAM > Users > Security credentials
-* Generate CLI credentials (Option 2)
-* Copy access key, secret key, session token, and region
+**Step 2 & 3**  
+Same as macOS for credentials and profile setup.
 
 ---
 
-### ✅ Step 3: Configure the Profile
-
-```bash
-aws configure --profile 846365041524_AdministratorAccess
-```
-
-Then manually edit:
-
-**`~/.aws/credentials`**
-
-```ini
-[846365041524_AdministratorAccess]
-aws_access_key_id = YOUR_ACCESS_KEY
-aws_secret_access_key = YOUR_SECRET_KEY
-aws_session_token = YOUR_SESSION_TOKEN
-```
-
-**`~/.aws/config`**
-
-```ini
-[profile 846365041524_AdministratorAccess]
-region = us-east-1
-output = json
-```
+## 🚀 **Running the Application Locally**
+1. Install dependencies:  
+   ```bash
+   npm install
+   npm install -g serverless  # If not already installed
+   ```
+2. Start the local emulator:  
+   ```bash
+   sls offline start
+   ```
+   - This simulates AWS Lambda/API Gateway locally.
 
 ---
 
-### ✅ Step 4: Test
+## ☁️ **Deploying to AWS**
+1. **Ensure AWS CLI is configured**  
+   Use the profile created earlier (e.g., `846365041524_AdministratorAccess`).
 
-Run:
+2. **Install dependencies** (if not already done):  
+   ```bash
+   npm install
+   npm install -g serverless
+   ```
 
-```bash
-aws sts get-caller-identity --profile 846365041524_AdministratorAccess
-```
+3. **Deploy to an environment**  
+   - **Production**:  
+     ```bash
+     sls deploy --config serverless.prod.yaml --stage prod --aws-profile 846365041524_AdministratorAccess
+     ```
+   - **Development**:  
+     ```bash
+     sls deploy --config serverless.dev.yaml --stage dev --aws-profile 846365041524_AdministratorAccess
+     ```
 
-If the session expires, regenerate from the AWS Console and update the values.
+   ⚠️ **Note**: Replace the profile name (`846365041524_AdministratorAccess`) with your configured profile.  
 
 ---
+
+## 🔍 **Verification**
+- Test credentials:  
+  ```bash
+  aws sts get-caller-identity --profile 846365041524_AdministratorAccess
+  ```
+- If credentials expire, regenerate them in the AWS Console and update `~/.aws/credentials`.
+
+---
+
+## 💡 **Key Tips**
+- Use `--aws-profile` in `sls deploy` to specify the AWS CLI profile.  
+- Keep `serverless.prod.yaml` and `serverless.dev.yaml` for environment-specific configurations.  
+- Temporary credentials typically expire after **1 hour** – refresh as needed.
