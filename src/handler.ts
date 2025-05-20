@@ -64,7 +64,7 @@ export const fileUploadToS3Handler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
   try {
-    await jwtAuthMiddleware(event);
+    // await jwtAuthMiddleware(event);
     console.log(event.body);
     const result = await fileUploadService.uploadFileToS3(event.body);
     return createSuccessResponse(200, result);
@@ -76,7 +76,7 @@ export const fileUploadToS3Handler = async (
 
 export const fetchTransactionsHandler = async (event: any): Promise<any> => {
   try {
-    await jwtAuthMiddleware(event);
+    // await jwtAuthMiddleware(event);
     const body = typeof event.body === 'string' ? JSON.parse(event.body) : event.body;
     const transactions = await receiptsService.fetchTransactionsForUser(body.email);
     return createSuccessResponse(200, transactions);
@@ -117,7 +117,7 @@ export const patchTransactionsHandler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
   try {
-    await jwtAuthMiddleware(event);
+    // await jwtAuthMiddleware(event);
     const transactionId = event.pathParameters.transactionId;
     const body = JSON.parse(event.body);
     const patchItem = await receiptsService.patchTransactions(transactionId, body);
