@@ -196,4 +196,3 @@ aws sts get-caller-identity --profile 846365041524_AdministratorAccess
 If the session expires, regenerate from the AWS Console and update the values.
 
 ---
-
