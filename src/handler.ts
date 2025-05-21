@@ -22,6 +22,7 @@ import {ValidationError} from './errors';
  */
 export const handleS3Event = async (event: any): Promise<void> => {
   try {
+    console.log('event in handleS3Event:', event);
     const objectKey = decodeURIComponent(event.Records[0].s3.object.key.replace(/\+/g, ' '));
     await handleCSVService.processS3Event(objectKey);
   } catch (err) {
@@ -37,6 +38,7 @@ export const handleS3Event = async (event: any): Promise<void> => {
  */
 export const handleNotifications = async (event: any): Promise<void> => {
   try {
+    console.log('event in handleNotifications:', event);
     await notificationsService.processNotifications();
   } catch (err) {
     console.error('Error processing Notification Service:', err.message);
@@ -45,6 +47,7 @@ export const handleNotifications = async (event: any): Promise<void> => {
 
 export const processReceipts = async (event: any): Promise<any> => {
   try {
+    console.log('event in processReciepts:', event);
     const objectKey = decodeURIComponent(event.Records[0].s3.object.key.replace(/\+/g, ' '));
     const transactionId = objectKey.split('_')[0];
     const patchItem = await receiptsService.patchTransactions(transactionId, objectKey);
@@ -77,6 +80,7 @@ export const fileUploadToS3Handler = async (
 export const fetchTransactionsHandler = async (event: any): Promise<any> => {
   try {
     // await jwtAuthMiddleware(event);
+    console.log('event', event);
     const body = typeof event.body === 'string' ? JSON.parse(event.body) : event.body;
     const transactions = await receiptsService.fetchTransactionsForUser(body.email);
     return createSuccessResponse(200, transactions);
@@ -88,6 +92,7 @@ export const fetchTransactionsHandler = async (event: any): Promise<any> => {
 export const scanTableHandler = async (event: any): Promise<any> => {
   try {
     // await jwtAuthMiddleware(event);
+    console.log('body in scanTableHandler:', event);
     const tableName = event.pathParameters.tableName;
     const transactions = await transactionsService.scanTable(tableName);
     return createSuccessResponse(200, transactions);
@@ -98,6 +103,7 @@ export const scanTableHandler = async (event: any): Promise<any> => {
 
 export const handleMappingsDynamoDBStream = async (event: any): Promise<void> => {
   try {
+    console.log('event in handleMappingsDynamoDBStream:', event);
     const record = event.Records[0];
     if (!record) {
       console.error('No DynamoDB record found');
@@ -117,6 +123,7 @@ export const patchTransactionsHandler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
   try {
+    console.log('event in patchTransactionsHandler:', event);
     // await jwtAuthMiddleware(event);
     const transactionId = event.pathParameters.transactionId;
     const body = JSON.parse(event.body);
@@ -133,6 +140,7 @@ export const filterTransactionsHandler = async (
 ): Promise<APIGatewayProxyResult> => {
   try {
     // await jwtAuthMiddleware(event);
+    console.log('event in filterTransactionsHandler:', event);
     const {card_no, user_name, isReviewed} = event.queryStringParameters || {};
     if (!card_no && !user_name && !isReviewed) {
       return createErrorResponse(400, 'At least one filter parameter is required');
@@ -154,6 +162,7 @@ export const isReviewedHandler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
   try {
+    console.log('event in isReviewedHandler:', event);
     // await jwtAuthMiddleware(event);
     const transactionId = event.pathParameters.transactionId;
     const body = JSON.parse(event.body);
@@ -169,6 +178,7 @@ export const previewReceiptHandler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
   try {
+    console.log('event in previewReceiptHandler:', event);
     // await jwtAuthMiddleware(event);
     const body = JSON.parse(event.body);
     const objectKey = body.objectKey;
@@ -190,6 +200,7 @@ export const creditCardMappingsHandler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
   try {
+    console.log('event in creditCardMappingsHandler:', event);
     // await jwtAuthMiddleware(event);
     const httpMethod = event.httpMethod;
     if (httpMethod === 'POST') {
