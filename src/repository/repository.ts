@@ -60,7 +60,7 @@ export class Repository {
    */
   async getObject(key: string): Promise<GetObjectOutput> {
     try {
-      const params = S3GetParams(key, 'stack-accounting-ccp-bucket-dev');
+      const params = S3GetParams(key, process.env.TRANSACTION_FILE_BUCKET_NAME);
       const command = this.getObjectCommandFactory.create(params);
       console.info(`retrieving the object now...`);
       return await this.s3Client.send(command);
@@ -237,7 +237,7 @@ export class Repository {
   async retrieveReceipt(key: any): Promise<any> {
     try {
       console.log('key', key);
-      const params = S3GetParams(key, 'stack-accounting-ccp-tworeceipts-bucket-dev');
+      const params = S3GetParams(key, process.env.RECEIPTS_BUCKET_NAME);
       const command = this.getObjectCommandFactory.create(params);
       console.log('command', command);
       // Set a URL expiration time (e.g., 1 hour)
