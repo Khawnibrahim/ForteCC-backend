@@ -5,7 +5,6 @@ provider:
   runtime: nodejs18.x
   region: us-east-1
   stackName: stack-accounting-ccp-prod
-  profile: 194722423385_AdministratorAccess
   environment:
     RECEIPT_BUCKET_NAME: stack-accp-receipts-bucket-prod
     BUCKET_NAME: ${self:provider.stackName}-bucket-${opt:stage, 'prod'}

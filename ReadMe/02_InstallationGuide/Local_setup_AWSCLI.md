@@ -50,7 +50,7 @@ When prompted, enter the `access_key_id`, `secret_access_key`, region, and outpu
 Now **edit `~/.aws/credentials`**:
 
 ```ini
-[846365041524_AdministratorAccess]
+[XYZ_AdministratorAccess]
 aws_access_key_id = YOUR_ACCESS_KEY
 aws_secret_access_key = YOUR_SECRET_KEY
 aws_session_token = YOUR_SESSION_TOKEN
@@ -59,7 +59,7 @@ aws_session_token = YOUR_SESSION_TOKEN
 And edit `~/.aws/config`:
 
 ```ini
-[profile 846365041524_AdministratorAccess]
+[profile XYZ_AdministratorAccess]
 region = us-east-1
 output = json
 ```
