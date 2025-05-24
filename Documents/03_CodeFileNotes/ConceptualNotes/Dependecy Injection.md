@@ -1,4 +1,11 @@
 
+# Notes:
+   - We have the interfaces that the class is extending.
+   - We have the registered these classes to the container.
+   - We add @injectable for the classes we want to add/register to the container.
+
+---
+
 1. **Symbol Definition and Purpose:**
 ```typescript
 // In interfaces.ts
@@ -529,7 +536,7 @@ export class FileUploadService {
 }
 ```
 
-In summary:
+Foot Notes:
 - **Constants (Symbols)** are used for dependency injection identification
 - **Interfaces** define the structure and contract of implementations
 - Together they provide both runtime identification and compile-time type safety
