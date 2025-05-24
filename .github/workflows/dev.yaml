@@ -49,6 +49,13 @@ jobs:
           COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
           RECEIPT_BUCKET_NAME: ${{ secrets.RECEIPT_BUCKET_NAME }}
           TRANSACTION_FILE_BUCKET_NAME: ${{ secrets.TRANSACTION_FILE_BUCKET_NAME }}
+        run: |
+          cat <<EOF > .env
+          REGION=$REGION
+          COGNITO_USER_POOL_ID=$COGNITO_USER_POOL_ID
+          RECEIPT_BUCKET_NAME=$RECEIPT_BUCKET_NAME
+          TRANSACTION_FILE_BUCKET_NAME=$TRANSACTION_FILE_BUCKET_NAME
+          EOF
 
       # Step 7️⃣  - Build the project (example: if using TypeScript)
       - name: Build the TypeScript project
