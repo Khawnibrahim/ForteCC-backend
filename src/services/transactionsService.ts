@@ -74,7 +74,7 @@ export class TransactionsService {
       value = isReviewedValue;
     }
 
-    if (!indexName || !key || !value) {
+    if (!indexName || !key || value == undefined) {
       throw new Error('Invalid filter combination');
     }
 
