@@ -14,6 +14,12 @@ import {createSuccessResponse, createErrorResponse} from './response';
 import {jwtAuthMiddleware} from './jwt';
 import {ValidationError} from './errors';
 
+// Load environment variables from .env file
+import * as dotenv from 'dotenv';
+dotenv.config();
+
+
+
 /**
  * Lambda handler for processing S3 events.
  *
@@ -141,7 +147,7 @@ export const filterTransactionsHandler = async (
   try {
     // await jwtAuthMiddleware(event);
     console.log('event in filterTransactionsHandler:', event);
-    const {card_no, user_name, isReviewed} = event.queryStringParameters || {};
+    const {card_no, user_name, isReviewed, email} = event.queryStringParameters || {};
     if (!card_no && !user_name && !isReviewed) {
       return createErrorResponse(400, 'At least one filter parameter is required');
     }
