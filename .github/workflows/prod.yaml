@@ -51,7 +51,7 @@ jobs:
         env:
           REGION: ${{ secrets.REGION }}
           COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
-          RECEIPT_BUCKET_NAME: ${{ secrets.RECEIPT_BUCKET_NAME }}
+          RECEIPTS_BUCKET_NAME: ${{ secrets.RECEIPTS_BUCKET_NAME }}
           TRANSACTION_FILE_BUCKET_NAME: ${{ secrets.TRANSACTION_FILE_BUCKET_NAME }}
 
       # Step 7️⃣ - Deploy the project to AWS using the Serverless Framework
