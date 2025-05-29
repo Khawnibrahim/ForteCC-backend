@@ -103,7 +103,7 @@ export function DynamoBatchGetParams(cardNos: string[]): BatchGetItemCommandInpu
 export const S3Params = (file): PutObjectCommandInput => {
   const dateKey = dayjs().format('YY-MM-DD');
   return {
-    Bucket: process.env.TRANSACTIONS_BUCKET_NAME,
+    Bucket: process.env.TRANSACTIONS_FILE_BUCKET_NAME,
     Key: `${dateKey}_transactions.csv`,
     Body: file,
   };

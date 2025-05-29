@@ -78,6 +78,13 @@ Here's an improved and expanded version of the API documentation:
   ``` -->
 
 ### 5. Deployment
+
+**Build the project**:
+   ```bash
+   npm run build
+   ```
+
+
 **Staging Environment**:
 ```bash
 sls deploy --config serverless.dev.yaml --stage dev \
