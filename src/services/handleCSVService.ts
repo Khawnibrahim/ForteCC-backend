@@ -44,18 +44,25 @@ export class HandleCSVService implements IHandleCSVService {
    */
   private prepareBatchItems(rows: Record<string, string>[]): object[] {
     const keys = Object.keys(rows[0]);
-    return rows.map((row) => ({
-      transaction_id: {S: uuidv4()},
-      transaction_date: {S: row[keys[0]] || '0'},
-      posted_date: {S: row[keys[1]] || '0'},
-      card_no: {S: row[keys[2]] || '0'},
-      description: {S: row[keys[3]] || '0'},
-      category: {S: row[keys[4]] || '0'},
-      debit: {N: (row[keys[5]] || '0').toString()},
-      credit: {N: (row[keys[6]] || '0').toString()},
-      isReceiptUploaded: {N: '0'},
-      isReviewed: {N: '0'},
-    }));
+    return rows.map((row) => {
+      const debit = parseFloat(row[keys[5]] || '0');
+      const credit = parseFloat(row[keys[6]] || '0');
+      const amount =  debit - credit; // Calculate the difference
+      
+      return {
+        transaction_id: {S: uuidv4()},
+        transaction_date: {S: row[keys[0]] || '0'},
+        posted_date: {S: row[keys[1]] || '0'},
+        card_no: {S: row[keys[2]] || '0'},
+        description: {S: row[keys[3]] || '0'},
+        category: {S: row[keys[4]] || '0'},
+        debit: {N: debit.toString()},
+        credit: {N: credit.toString()},
+        amount: {N: amount.toString()}, // Add the new amount field
+        isReceiptUploaded: {N: '0'},
+        isReviewed: {N: '0'},
+      };
+    });
   }
 
   /**
