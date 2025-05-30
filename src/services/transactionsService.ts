@@ -32,16 +32,57 @@ export class TransactionsService {
     card_no,
     user_name,
     isReviewed,
+    email
   }: {
     card_no?: string;
     user_name?: string;
     isReviewed?: number;
+    email?: string;
   }) {
     // Convert isReviewed to number if provided
     const isReviewedValue = isReviewed !== undefined ? Number(isReviewed) : undefined;
 
     // Case: user_name + card_no (with optional isReviewed)
     if (user_name && card_no) {
+      const mappingParams: QueryCommandInput = {
+        TableName: 'Credit_Card_Mappings',
+        IndexName: 'UserNameIndex',
+        KeyConditionExpression: 'user_name = :uname', // defining the index to query by user_name
+        ExpressionAttributeValues: { // define condition values
+          ':uname': {S: user_name},
+        },
+      };
+
+      const mappingResponse = await this.repository.queryItemsWithIndex(mappingParams);
+      const userCardNos = (mappingResponse.Items || [])
+        .map((item) => item.card_no?.S)
+        .filter(Boolean);
+
+      if (!userCardNos.includes(card_no)) {
+        return []; // The card_no does not belong to the user_name
+      }
+
+      const queryParams: QueryCommandInput = {
+        TableName: 'Transactions',
+        IndexName: 'CardNoIndex',
+        KeyConditionExpression: 'card_no = :card',
+        ExpressionAttributeValues: {
+          ':card': {S: card_no},
+          ...(isReviewedValue !== undefined && {
+            ':isReviewed': {N: isReviewedValue.toString()},
+          }),
+        },
+        ...(isReviewedValue !== undefined && {
+          FilterExpression: 'isReviewed = :isReviewed', // define filter expression if isReviewed is provided
+        }),
+      };
+
+      const response = await this.repository.queryItemsWithIndex(queryParams);
+      return response.Items || [];
+    }
+
+    // Case: email + card_no (with optional isReviewed)
+    if (email && card_no) {
       const mappingParams: QueryCommandInput = {
         TableName: 'Credit_Card_Mappings',
         IndexName: 'UserNameIndex',

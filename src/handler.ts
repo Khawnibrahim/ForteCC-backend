@@ -156,6 +156,7 @@ export const filterTransactionsHandler = async (
       card_no,
       user_name,
       isReviewed,
+      email,
     });
     return createSuccessResponse(200, response);
   } catch (err) {
