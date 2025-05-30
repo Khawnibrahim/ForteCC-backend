@@ -42,12 +42,14 @@ export class TransactionsService {
   }) {
     // Convert isReviewed to number if provided
     const isReviewedValue = isReviewed !== undefined ? Number(isReviewed) : undefined;
+    console.log('isReviewedValue:', isReviewedValue);
     const isReceiptUploadedValue = isReceiptUploaded !== undefined ? Number(isReceiptUploaded) : undefined;
+    console.log('isReceiptUploadedValue:', isReceiptUploadedValue);
     const ReviewReceiptFilterQuery = FilterExpressionReviewReceiptParams(
       isReviewedValue,
       isReceiptUploadedValue,
     );
-
+    console.log('ReviewReceiptFilterQuery:', ReviewReceiptFilterQuery);
     // Case: user_name + card_no (with optional isReviewed) and isReceiptUploadedValue optional
     if (user_name && card_no) {
       const mappingParams: QueryCommandInput = {
@@ -81,7 +83,7 @@ export class TransactionsService {
             ':isReceiptUploaded': {N: isReceiptUploadedValue.toString()},
           }),
         },
-        ...(isReviewedValue !== undefined && {
+        ...((isReviewedValue !== undefined || isReceiptUploaded!== undefined) && {
           FilterExpression: ReviewReceiptFilterQuery, // define filter expression if isReviewed is provided
         }),
       };
@@ -122,10 +124,11 @@ export class TransactionsService {
             ':isReceiptUploaded': {N: isReceiptUploadedValue.toString()},
           }),
           },
-          ...(isReviewedValue !== undefined && {
+          ...((isReviewedValue !== undefined || isReceiptUploaded!== undefined) && {
             FilterExpression: ReviewReceiptFilterQuery,
           }),
         };
+
 
         return this.repository.queryItemsWithIndex(queryParams);
       });
@@ -149,7 +152,7 @@ export class TransactionsService {
             ':isReceiptUploaded': {N: isReceiptUploadedValue.toString()},
           }),
         },
-        ...(isReviewedValue !== undefined && {
+        ...((isReviewedValue !== undefined || isReceiptUploaded!== undefined) && {
           FilterExpression: ReviewReceiptFilterQuery,
         }),
       };

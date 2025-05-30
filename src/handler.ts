@@ -147,16 +147,17 @@ export const filterTransactionsHandler = async (
   try {
     // await jwtAuthMiddleware(event);
     console.log('event in filterTransactionsHandler:', event);
-    const {card_no, user_name, isReviewed, filterTransactions} = event.queryStringParameters || {};
-    if (!card_no && !user_name && !isReviewed && !filterTransactions) {
+    const {card_no, user_name, isReviewed, isReceiptUploaded} = event.queryStringParameters || {};
+    if (!card_no && !user_name && !isReviewed && !isReceiptUploaded) {
       return createErrorResponse(400, 'At least one filter parameter is required');
     }
+    console.log("isReceiptUploaded in filter transaction:", isReceiptUploaded);
     // Call the extracted service method
     const response = await transactionsService.filterTransactions({
       card_no,
       user_name,
       isReviewed,
-      filterTransactions
+      isReceiptUploaded
     });
     return createSuccessResponse(200, response);
   } catch (err) {

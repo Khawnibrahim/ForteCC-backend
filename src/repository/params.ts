@@ -387,7 +387,9 @@ export const SESParams = (email): SendEmailCommandInput => ({
 
 export const FilterExpressionReviewReceiptParams = (isReviewedValue?: number, isReceiptUploadedValue?: number) => {
   const conditions: string[] = [];
-
+  console.log("inside FilterExpressionReviewReceiptParams");
+  console.log('isReviewedValue', isReviewedValue);
+  console.log('isReceiptUploadedValue', isReceiptUploadedValue);
   if (isReviewedValue !== undefined) {
     conditions.push('isReviewed = :isReviewed');
   }
