@@ -383,3 +383,20 @@ export const SESParams = (email): SendEmailCommandInput => ({
   // ReturnPathArn: '', // Optional: Add if you want to specify a return path ARN
   // SourceArn: '', // Optional: Specify a source ARN if you have one
 });
+
+
+export const FilterExpressionReviewReceiptParams = (isReviewedValue?: number, isReceiptUploadedValue?: number) => {
+  const conditions: string[] = [];
+
+  if (isReviewedValue !== undefined) {
+    conditions.push('isReviewed = :isReviewed');
+  }
+
+  if (isReceiptUploadedValue !== undefined) {
+    conditions.push('isReceiptUploaded = :isReceiptUploaded');
+  }
+
+  return conditions.length > 0 ? conditions.join(' AND ') : undefined;
+};
+
+
