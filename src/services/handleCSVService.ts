@@ -47,7 +47,8 @@ export class HandleCSVService implements IHandleCSVService {
     return rows.map((row) => {
       const debit = parseFloat(row[keys[5]] || '0');
       const credit = parseFloat(row[keys[6]] || '0');
-      const amount =  debit - credit; // Calculate the difference
+      // Calculate amount as debit - credit
+      const amount = debit - credit;
       
       return {
         transaction_id: {S: uuidv4()},
@@ -58,7 +59,7 @@ export class HandleCSVService implements IHandleCSVService {
         category: {S: row[keys[4]] || '0'},
         debit: {N: debit.toString()},
         credit: {N: credit.toString()},
-        amount: {N: amount.toString()}, // Add the new amount field
+        amount: {N: amount.toString()}, // Calculated amount field
         isReceiptUploaded: {N: '0'},
         isReviewed: {N: '0'},
       };
