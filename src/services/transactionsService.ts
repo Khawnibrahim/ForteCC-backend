@@ -101,7 +101,7 @@ export class TransactionsService {
         IndexName: 'UserEmailIndex',
         KeyConditionExpression: 'email = :uemailname', // defining the index to query by user_name
         ExpressionAttributeValues: { // define condition values
-          ':uemailname': {S: user_name},
+          ':uemailname': {S: email},
         },
       };
 
@@ -177,6 +177,53 @@ export class TransactionsService {
       const results = await Promise.all(transactionQueries);
       return results.flatMap((res) => res.Items || []);
     }
+
+    // Case 1: Filter by user_name (requires joining tables via card_no)
+    if (email) {
+      // Step 1: Get card numbers for the given user_name
+      const mappingParams: QueryCommandInput = {
+        TableName: 'Credit_Card_Mappings',
+        IndexName: 'UserEmailIndex',
+        KeyConditionExpression: 'email = :uemail',
+        ExpressionAttributeValues: {
+          ':uemail': {S: email},
+        },
+      };
+
+      const mappingResponse = await this.repository.queryItemsWithIndex(mappingParams);
+      const cardNos = (mappingResponse.Items || []).map((item) => item.card_no?.S).filter(Boolean);
+
+      if (cardNos.length === 0) return [];
+
+      // Step 2: Query transactions for each card number (in parallel)
+      const transactionQueries = cardNos.map((card) => {
+        const queryParams: QueryCommandInput = {
+          TableName: 'Transactions',
+          IndexName: 'CardNoIndex',
+          KeyConditionExpression: 'card_no = :card',
+          ExpressionAttributeValues: {
+            ':card': {S: card},
+            ...(isReviewedValue !== undefined && {
+              ':isReviewed': {N: isReviewedValue.toString()},
+            }),
+            ...(isReceiptUploadedValue !== undefined && {
+            ':isReceiptUploaded': {N: isReceiptUploadedValue.toString()},
+          }),
+          },
+          ...((isReviewedValue !== undefined || isReceiptUploaded!== undefined) && {
+            FilterExpression: ReviewReceiptFilterQuery,
+          }),
+        };
+
+
+        return this.repository.queryItemsWithIndex(queryParams);
+      });
+
+      const results = await Promise.all(transactionQueries);
+      return results.flatMap((res) => res.Items || []);
+    }
+
+
 
     // Case 2: Filter by card_no directly
     if (card_no) {
