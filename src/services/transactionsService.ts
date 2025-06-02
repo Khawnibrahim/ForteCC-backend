@@ -2,6 +2,7 @@ import {inject, injectable} from 'tsyringe';
 import {IRepository} from '../interfaces';
 import {AttributeValue} from '@aws-sdk/client-dynamodb';
 import {DynamoQueryWithIndexParams} from '../repository/params';
+import {FilterExpressionReviewReceiptParams} from '../repository/params';
 import {QueryCommandInput} from '@aws-sdk/client-dynamodb';
 
 /**
@@ -32,17 +33,26 @@ export class TransactionsService {
     card_no,
     user_name,
     isReviewed,
-    email
+    email,
+    isReceiptUploaded
   }: {
     card_no?: string;
     user_name?: string;
     isReviewed?: number;
     email?: string;
+    isReceiptUploaded?: number;
   }) {
     // Convert isReviewed to number if provided
     const isReviewedValue = isReviewed !== undefined ? Number(isReviewed) : undefined;
-
-    // Case: user_name + card_no (with optional isReviewed)
+    console.log('isReviewedValue:', isReviewedValue);
+    const isReceiptUploadedValue = isReceiptUploaded !== undefined ? Number(isReceiptUploaded) : undefined;
+    console.log('isReceiptUploadedValue:', isReceiptUploadedValue);
+    const ReviewReceiptFilterQuery = FilterExpressionReviewReceiptParams(
+      isReviewedValue,
+      isReceiptUploadedValue,
+    );
+    console.log('ReviewReceiptFilterQuery:', ReviewReceiptFilterQuery);
+    // Case: user_name + card_no (with optional isReviewed) and isReceiptUploadedValue optional
     if (user_name && card_no) {
       const mappingParams: QueryCommandInput = {
         TableName: 'Credit_Card_Mappings',
@@ -71,9 +81,12 @@ export class TransactionsService {
           ...(isReviewedValue !== undefined && {
             ':isReviewed': {N: isReviewedValue.toString()},
           }),
+          ...(isReceiptUploadedValue !== undefined && {
+            ':isReceiptUploaded': {N: isReceiptUploadedValue.toString()},
+          }),
         },
-        ...(isReviewedValue !== undefined && {
-          FilterExpression: 'isReviewed = :isReviewed', // define filter expression if isReviewed is provided
+        ...((isReviewedValue !== undefined || isReceiptUploaded!== undefined) && {
+          FilterExpression: ReviewReceiptFilterQuery, // define filter expression if isReviewed is provided
         }),
       };
 
@@ -85,10 +98,10 @@ export class TransactionsService {
     if (email && card_no) {
       const mappingParams: QueryCommandInput = {
         TableName: 'Credit_Card_Mappings',
-        IndexName: 'UserNameIndex',
-        KeyConditionExpression: 'user_name = :uname', // defining the index to query by user_name
+        IndexName: 'UserEmailIndex',
+        KeyConditionExpression: 'email = :uemailname', // defining the index to query by user_name
         ExpressionAttributeValues: { // define condition values
-          ':uname': {S: user_name},
+          ':uemailname': {S: user_name},
         },
       };
 
@@ -148,11 +161,15 @@ export class TransactionsService {
             ...(isReviewedValue !== undefined && {
               ':isReviewed': {N: isReviewedValue.toString()},
             }),
+            ...(isReceiptUploadedValue !== undefined && {
+            ':isReceiptUploaded': {N: isReceiptUploadedValue.toString()},
+          }),
           },
-          ...(isReviewedValue !== undefined && {
-            FilterExpression: 'isReviewed = :isReviewed',
+          ...((isReviewedValue !== undefined || isReceiptUploaded!== undefined) && {
+            FilterExpression: ReviewReceiptFilterQuery,
           }),
         };
+
 
         return this.repository.queryItemsWithIndex(queryParams);
       });
@@ -172,9 +189,12 @@ export class TransactionsService {
           ...(isReviewedValue !== undefined && {
             ':isReviewed': {N: isReviewedValue.toString()},
           }),
+          ...(isReceiptUploadedValue !== undefined && {
+            ':isReceiptUploaded': {N: isReceiptUploadedValue.toString()},
+          }),
         },
-        ...(isReviewedValue !== undefined && {
-          FilterExpression: 'isReviewed = :isReviewed',
+        ...((isReviewedValue !== undefined || isReceiptUploaded!== undefined) && {
+          FilterExpression: ReviewReceiptFilterQuery,
         }),
       };
 
@@ -190,6 +210,9 @@ export class TransactionsService {
         KeyConditionExpression: 'isReviewed = :isReviewed',
         ExpressionAttributeValues: {
           ':isReviewed': {N: isReviewedValue.toString()},
+        ...(isReceiptUploadedValue !== undefined && {
+            ':isReceiptUploaded': {N: isReceiptUploadedValue.toString()},
+          }),
         },
       };
 
