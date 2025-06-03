@@ -68,6 +68,7 @@ export const processReceipts = async (event: any): Promise<any> => {
  *
  * @param event The APIGatewayProxyEvent object containing the request data.
  * @returns A Promise that resolves to an APIGatewayProxyResult object with the response.
+ * @description This handler processes file uploads to S3. It expects the event body to contain the file data.
  */
 export const fileUploadToS3Handler = async (
   event: APIGatewayProxyEvent,
