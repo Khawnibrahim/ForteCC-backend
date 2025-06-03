@@ -210,6 +210,34 @@ export class Repository {
     }
   }
 
+/**
+   * Scans the Credit_Card_Mappings table for records with card_no in the provided list.
+   *
+   * @param {string[]} cardNos - An array of card numbers to search for in the table.
+   * @returns {Promise<any>} - A Promise that resolves to the scan result.
+   */
+  async scanTableWithUserProfile(tableName: string): Promise<any> {
+    try {
+      const params = DynamoScanParams(tableName); // Create scan parameters
+      console.log('Scan parameters:', params);
+      const command = this.scanCommandFactory.create(params); // Create scan command using the factory
+      console.log('command', command);
+      console.info('Scanning Credit_Card_Mappings table...');
+
+      // Send the scan command using DynamoDB client
+      const result = await this.dynamoClient.send(command);
+      const items = result.Items.map((item) => unmarshall(item));
+      return items || []; // Return the result of the scan
+    } catch (err) {
+      throw new Error(`Error while scanning Credit_Card_Mappings: ${err.message}`);
+    }
+  }
+
+
+
+
+
+
   /**
    * Queries items with index from DynamoDB.
    *
@@ -247,4 +275,13 @@ export class Repository {
       throw new Error(`Error while querying items: ${err.message}`);
     }
   }
+
+  // async batchGetItems(params: any): Promise<any> {
+  //   try {
+  //     const command = new BatchGetItemCommand(params);
+  //     return await this.dynamoClient.send(command);
+  //   } catch (err) {
+  //     throw new Error(`Error while trying to batch get items: ${err.message}`);
+  //   }
+  // }
 }

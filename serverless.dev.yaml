@@ -310,6 +310,21 @@ functions:
               - Authorization
               - Content-Type
             allowCredentials: false
+  
+  scanJoinTables:
+    handler: dist/src/handler.scanJoinTablesHandler
+    events:
+      - http:
+          path: /scanJoinTables
+          method: post
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
 
   filterTransactions:
     handler: dist/src/handler.filterTransactionsHandler
