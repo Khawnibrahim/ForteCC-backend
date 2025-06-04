@@ -300,6 +300,7 @@ export interface ICardMappingService {
   removeUserNameFromCard(cardNo: string): Promise<void>;
   manageDynamodbStream(oldImage: any, newImage: any, record: any): Promise<void>;
   checkAttrChange(oldImage: any, newImage: any);
+  // getRecordsByJoinValues(joinValues: string[]): Promise<any[]>;
 }
 /**
  * Service for handling Notifications.
@@ -369,6 +370,14 @@ export interface IRepository {
    * @returns A Promise that resolves when the batch write is complete.
    */
   batchWrite(items: any[]): Promise<void>;
+
+  /**
+   * Gets a batch of items from DynamoDB.
+   *
+   * @param params - The parameters for the batch get operation.
+   * @returns A Promise that resolves to the batch get result.
+   */
+  batchGetItems(params: any): Promise<any>;
 
   /**
    * Partially updates an item in DynamoDB (patch operation).
