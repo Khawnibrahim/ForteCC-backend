@@ -8,6 +8,7 @@ import {
 } from '../repository/params';
 import {AttributeValue} from '@aws-sdk/client-dynamodb';
 import {ValidationError} from '../errors';
+import { unmarshall } from '@aws-sdk/util-dynamodb';
 
 /**
  * Service for handling file uploads to S3.
@@ -234,4 +235,35 @@ export class CardMappingService {
       updates,
     );
   }
+
+  // async getRecordsByJoinValues(cardNumbers: string[]): Promise<any[]> {
+  //   try {
+  //     const batchSize = 100; // DynamoDB batch get limit
+  //     const results = [];
+      
+  //     // Process card numbers in batches
+  //     for (let i = 0; i < cardNumbers.length; i += batchSize) {
+  //       const batch = cardNumbers.slice(i, i + batchSize);
+  //       const params = {
+  //         RequestItems: {
+  //           [process.env.CREDIT_CARD_MAPPINGS_TABLE]: {
+  //             Keys: batch.map(cardNo => ({
+  //               card_no: { S: cardNo }
+  //             }))
+  //           }
+  //         }
+  //       };
+        
+  //       const response = await this.repository.batchGetItems(params);
+  //       if (response.Responses[process.env.CREDIT_CARD_MAPPINGS_TABLE]) {
+  //         results.push(...response.Responses[process.env.CREDIT_CARD_MAPPINGS_TABLE]);
+  //       }
+  //     }
+      
+  //     return results.map(item => unmarshall(item));
+  //   } catch (error) {
+  //     console.error('Error getting card mappings:', error);
+  //     throw error;
+  //   }
+  // }
 }

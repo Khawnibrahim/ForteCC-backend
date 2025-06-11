@@ -1,3 +1,9 @@
+/**
+ * @fileoverview This file contains utility functions to generate parameters for AWS services like DynamoDB and S3.
+ * This are used for various operations such as querying, scanning, and uploading files.
+ * It makes the standardization of parameters easier and more maintainable.
+ */
+
 import dayjs from 'dayjs';
 import {PutObjectCommandInput, GetObjectCommandInput} from '@aws-sdk/client-s3';
 import {
@@ -97,7 +103,7 @@ export function DynamoBatchGetParams(cardNos: string[]): BatchGetItemCommandInpu
 export const S3Params = (file): PutObjectCommandInput => {
   const dateKey = dayjs().format('YY-MM-DD');
   return {
-    Bucket: 'stack-accounting-ccp-bucket-dev',
+    Bucket: process.env.TRANSACTION_FILE_BUCKET_NAME,
     Key: `${dateKey}_transactions.csv`,
     Body: file,
   };
@@ -112,7 +118,7 @@ export const S3Params = (file): PutObjectCommandInput => {
 export const S3ParamsForReceiptUpload = (file, filename, uniqueId): PutObjectCommandInput => {
   const dateKey = dayjs().format('YY-MM-DD');
   return {
-    Bucket: 'stack-accounting-ccp-tworeceipts-bucket-dev',
+    Bucket: process.env.RECEIPTS_BUCKET_NAME,
     Key: `${uniqueId}_${filename}`,
     Body: file,
     // ContentType: 'application/pdf',
@@ -377,3 +383,22 @@ export const SESParams = (email): SendEmailCommandInput => ({
   // ReturnPathArn: '', // Optional: Add if you want to specify a return path ARN
   // SourceArn: '', // Optional: Specify a source ARN if you have one
 });
+
+
+export const FilterExpressionReviewReceiptParams = (isReviewedValue?: number, isReceiptUploadedValue?: number) => {
+  const conditions: string[] = [];
+  console.log("inside FilterExpressionReviewReceiptParams");
+  console.log('isReviewedValue', isReviewedValue);
+  console.log('isReceiptUploadedValue', isReceiptUploadedValue);
+  if (isReviewedValue !== undefined) {
+    conditions.push('isReviewed = :isReviewed');
+  }
+
+  if (isReceiptUploadedValue !== undefined) {
+    conditions.push('isReceiptUploaded = :isReceiptUploaded');
+  }
+
+  return conditions.length > 0 ? conditions.join(' AND ') : undefined;
+};
+
+
