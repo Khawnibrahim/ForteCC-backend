@@ -105,8 +105,6 @@ resources:
             AttributeType: S
           - AttributeName: user_name
             AttributeType: S
-          - AttributeName: email
-            AttributeType: S
           - AttributeName: isReviewed
             AttributeType: N
           - AttributeName: cost_code
