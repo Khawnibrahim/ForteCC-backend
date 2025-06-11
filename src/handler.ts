@@ -115,68 +115,6 @@ export const scanTableHandler = async (event: any): Promise<any> => {
  * @param event The APIGatewayProxyEvent object containing the request data.
  * @returns A Promise that resolves to an APIGatewayProxyResult object with the response.
  */
-// export const scanJoinTablesHandler = async (
-//   event: APIGatewayProxyEvent,
-// ): Promise<APIGatewayProxyResult> => {
-//   try {
-//     console.log('event in scanJoinTablesHandler:', event);
-//     const body = JSON.parse(event.body);
-//     const {
-//       table1, // Primary table to scan
-//       table2, // Secondary table to join with
-//       joinColumn, // Column to join on (e.g., 'card_no', 'user_id', etc.)
-//       attributesToKeep, // List of attributes to keep in the result
-//     } = body;
-
-//     if (!table1 || !table2 || !joinColumn || !attributesToKeep) {
-//       return createErrorResponse(400, 'Missing required parameters');
-//     }
-
-//     // First scan the primary table
-//     const primaryTableData = await transactionsService.scanTable(table1);
-//     // console.log('primaryTableData', primaryTableData);
-
-//     // Get unique values of the join column from primary table
-//     const uniqueJoinValues = [...new Set(primaryTableData.map((item: any) => item[joinColumn]))] as string[];
-//     // console.log('uniqueJoinValues', uniqueJoinValues);
-
-//     // Query the secondary table for these join values
-//     const secondaryTableData = await transactionsService.scanTable(table2);
-//     // console.log('secondaryTableData', secondaryTableData);
-//     // Create a map of join values to secondary table records for quick lookup
-//     const joinValueToRecordMap = new Map(
-//       secondaryTableData.map(record => [record[joinColumn], record])
-//     );
-//     // console.log('joinValueToRecordMap', joinValueToRecordMap);
-    
-//     // Join the data
-//   const joinedResults = primaryTableData.map(primaryRecord => {
-//   const cardNo = primaryRecord[joinColumn];
-//   const secondaryRecord = joinValueToRecordMap[cardNo]; // NOT `.get()` – it's a plain object
-
-//   const result = {};
-
-//   attributesToKeep.forEach(attr => {
-//     if (primaryRecord[attr] !== undefined) {
-//       result[attr] = primaryRecord[attr];
-//     }
-//     if (secondaryRecord && secondaryRecord[attr] !== undefined) {
-//       result[attr] = secondaryRecord[attr];
-//     }
-//   });
-
-//   return result;});
-
-//   console.log('joinedResults', joinedResults);
-
-//   return createSuccessResponse(200, joinedResults);
-
-//   } catch (err) {
-//     console.error('Error in scanJoinTablesHandler:', err);
-//     return createErrorResponse(500, err.message);
-//   }
-// };
-
 export const scanJoinTablesHandler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
