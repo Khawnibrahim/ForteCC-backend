@@ -35,9 +35,9 @@ export const DynamoQueryWithIndexParams = (
   projectionExpression?: string,
 ): any => {
   console.log('value', typeof value);
-  const keyConditionExpression = `${column} = :${value}`;
+  const keyConditionExpression = `${column} = :attributeValue`;
   const expressionAttributeValues = {
-    [`:${value}`]: typeof value === 'number' ? {N: value.toString()} : {S: value},
+    [`:attributeValue`]: typeof value === 'number' ? {N: value.toString()} : {S: value},
   };
 
   return {
