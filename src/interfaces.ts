@@ -289,7 +289,7 @@ export interface ICardMappingService {
    * @returns A Promise that resolves when the processing is complete.
    */
   patchCardMappingTable(mappingId: any, item: any): Promise<UpdateItemCommandOutput>;
-  addAttributeToTransactions(userName: string, email:string, cardNo: string): Promise<any>;
+  addAttributeToTransactions(userName: string, email: string, cardNo: string): Promise<any>;
   processCardMappingUpdate(
     newUserName: string,
     newEmail: string,
@@ -297,7 +297,11 @@ export interface ICardMappingService {
     oldCardNo: string,
     changedAttributes: string[],
   ): Promise<any>;
-  updateTransactionsWithUserNameEmail(cardNo: string, userName: string, email: string): Promise<void>;
+  updateTransactionsWithUserNameEmail(
+    cardNo: string,
+    userName: string,
+    email: string,
+  ): Promise<void>;
   removeUserNameFromCard(cardNo: string): Promise<void>;
   manageDynamodbStream(oldImage: any, newImage: any, record: any): Promise<void>;
   checkAttrChange(oldImage: any, newImage: any);
@@ -421,4 +425,15 @@ export interface IHandler {
    * @returns A Promise that resolves when the event is processed.
    */
   handleS3Event(file: any): Promise<void>;
+}
+
+export interface IFilterTransactionsParams {
+  card_no?: string;
+  user_name?: string;
+  email?: string;
+  job_no?: string;
+  cost_code?: string;
+  gl_account?: string;
+  isReviewed?: number;
+  isReceiptUploaded?: number;
 }
