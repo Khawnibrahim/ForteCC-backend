@@ -37,15 +37,23 @@ export class CardMappingService {
     return await this.repository.queryItemsWithIndex(queryParams);
   }
 
-  async addUserNameToTransactions(userName: string, cardNo: string): Promise<void> {
+  async addAttributeToTransactions(userName: string, email:string, cardNo: string): Promise<void> {
     const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
     console.log('transactions', transactions);
     const updatePromises = [];
     for (const transaction of transactions.Items) {
       const transactionId = transaction.transaction_id.S;
-      const updates: Record<string, AttributeValue> = {user_name: {S: userName}};
+      // common updateDate record for user_name and email
+      const updatesData: Record<string, AttributeValue> = {};
+      if (userName) {
+        updatesData.user_name = {S: userName};
+      }
+      if (email) {
+        updatesData.email = {S: email};
+      }
+      console.log('updatesData', updatesData);
       updatePromises.push(
-        this.repository.patchItem('Transactions', 'transaction_id', transactionId, updates),
+        this.repository.patchItem('Transactions', 'transaction_id', transactionId, updatesData),
       );
     }
     await Promise.all(updatePromises);
@@ -61,12 +69,13 @@ export class CardMappingService {
 
   async manageDynamodbStream(oldImage?: any, newImage?: any, eventName?: string): Promise<void> {
     const newUserName = newImage.user_name?.S;
+    const newEmail = newImage.email?.S;
     const newCardNo = newImage?.card_no?.S;
     const oldCardNo = oldImage?.card_no?.S;
     switch (eventName) {
       // if the event is an INSERT, add the user_name to the transactions
       case 'INSERT':
-        await this.addUserNameToTransactions(newUserName, newCardNo);
+        await this.addAttributeToTransactions(newUserName, newEmail, newCardNo);
         break;
       // if the event is a MODIFY, process the updated item
       case 'MODIFY':
@@ -78,7 +87,7 @@ export class CardMappingService {
         }
         // else, process the updated item
         console.log('Detected MODIFY event, processing updated item.');
-        await this.processCardMappingUpdate(newUserName, newCardNo, oldCardNo, changedAttributes);
+        await this.processCardMappingUpdate(newUserName, newEmail, newCardNo, oldCardNo, changedAttributes);
         break;
       // if the event is a REMOVE, no action is needed
       case 'REMOVE':
@@ -89,16 +98,22 @@ export class CardMappingService {
     }
   }
 
-  async updateTransactionsWithUserName(cardNo: string, userName: string): Promise<void> {
-    if (!cardNo || !userName) return;
-    console.log(`🚀 Updating transactions for card_no: ${cardNo} with user_name: ${userName}`);
+  async updateTransactionsWithUserNameEmail(cardNo: string, userName: string, email: string): Promise<void> {
+    if (!cardNo || !userName || !email) return;
+    console.log(`🚀 Updating transactions for card_no: ${cardNo} with user_name: ${userName} and email : ${email}`);
 
     const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
     const updatePromises = transactions.Items.map((transaction) => {
-      const transactionId = transaction.transaction_id.S;
-      return this.repository.patchItem('Transactions', 'transaction_id', transactionId, {
-        user_name: {S: userName},
-      });
+    const transactionId = transaction.transaction_id.S;
+    const updateData: Record<string, { S: string }> = {};
+    // Prepare the update data based on the provided userName and email
+    if (userName) {
+      updateData['user_name'] = { S: userName };
+    }
+    if (email) {
+      updateData['email'] = { S: email };
+    }
+      return this.repository.patchItem('Transactions', 'transaction_id', transactionId, updateData);
     });
 
     await Promise.all(updatePromises);
@@ -118,6 +133,7 @@ export class CardMappingService {
 
   async processCardMappingUpdate(
     newUserName: string,
+    newEmail: string,
     newCardNo: string,
     oldCardNo: string,
     changedAttributes: string[],
@@ -127,10 +143,15 @@ export class CardMappingService {
     // if only username is updated then we only need to update the username with the same cardNo
     if (changedAttributes.includes('card_no')) {
       await this.removeUserNameFromCard(oldCardNo);
-      await this.updateTransactionsWithUserName(newCardNo, newUserName);
+      await this.updateTransactionsWithUserNameEmail(newCardNo, newUserName, newEmail);
     } else if (changedAttributes.includes('user_name')) {
-      await this.updateTransactionsWithUserName(oldCardNo, newUserName);
-    } else {
+      // if only user_name is updated, we update the transactions with the new user_name with email if its given email 
+      await this.updateTransactionsWithUserNameEmail(oldCardNo, newUserName, newEmail);
+    } else if (changedAttributes.includes('email')){
+      // if only email is updated, we update the transactions with the new email with user_name if its given user_name
+      await this.updateTransactionsWithUserNameEmail(oldCardNo, newUserName, newEmail);
+    }
+    else {
       console.log('⚠️ No relevant changes detected. Skipping update.');
     }
   }

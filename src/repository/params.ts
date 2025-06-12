@@ -400,5 +400,3 @@ export const FilterExpressionReviewReceiptParams = (isReviewedValue?: number, is
 
   return conditions.length > 0 ? conditions.join(' AND ') : undefined;
 };
-
-

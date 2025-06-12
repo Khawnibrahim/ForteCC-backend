@@ -32,6 +32,10 @@ provider:
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/ReceiptStatusIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/UserNameIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/ReviewStatusIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/CostCodeIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/PostedDateIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/JobNoIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/GLAccountIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/UserEmailIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/UserNameIndex
@@ -103,6 +107,15 @@ resources:
             AttributeType: S
           - AttributeName: isReviewed
             AttributeType: N
+          - AttributeName: cost_code
+            AttributeType: S
+          - AttributeName: posted_date
+            AttributeType: S
+          - AttributeName: job_no
+            AttributeType: S
+          - AttributeName: gl_account
+            AttributeType: S
+          
         KeySchema:
           - AttributeName: transaction_id
             KeyType: HASH
@@ -131,6 +144,30 @@ resources:
           - IndexName: UserNameIndex
             KeySchema:
               - AttributeName: user_name
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: CostCodeIndex
+            KeySchema:
+              - AttributeName: cost_code
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: PostedDateIndex
+            KeySchema:
+              - AttributeName: posted_date
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: JobNoIndex
+            KeySchema:
+              - AttributeName: job_no
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: GLAccountIndex
+            KeySchema:
+              - AttributeName: gl_account
                 KeyType: HASH
             Projection:
               ProjectionType: ALL
@@ -199,7 +236,7 @@ functions:
     events:
       - s3:
           bucket: ${self:provider.environment.BUCKET_NAME}
-          events: s3:ObjectCreated:*
+          event: s3:ObjectCreated:*
           existing: true
     environment:
       TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE}
@@ -224,7 +261,7 @@ functions:
     events:
       - s3:
           bucket: ${self:provider.environment.RECEIPT_BUCKET_NAME}
-          events: s3:ObjectCreated:*
+          event: s3:ObjectCreated:*
           existing: true
     environment:
       TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE}
@@ -338,6 +375,13 @@ functions:
                 isReviewed: false
                 card_no: false
                 user_name: false
+                email: false
+                cost_code: false
+                isReceiptUploaded: false
+                job_no: false
+                posted_date: false
+                gl_account: false
+
           cors:
             origins:
               - '*'
@@ -345,9 +389,6 @@ functions:
               - Authorization
               - Content-Type
             allowCredentials: false
-
-
-
 
   patchIsReviewed:
     handler: dist/src/handler.isReviewedHandler
