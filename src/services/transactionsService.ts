@@ -145,7 +145,7 @@ export class TransactionsService {
     
     // if IsReviewed is Proveided with or without isReceiptUploaded and no other filters need different FilterExpression here unlike other
     else if (isReviewed !== undefined) {
-        indexName = 'ReviewedIndex';
+        indexName = 'ReviewStatusIndex';
         key = 'isReviewed';
         value = isReviewedValue;
         queryParams = DynamoQueryWithIndexParams(indexName, key, value, 'Transactions');
@@ -163,7 +163,7 @@ export class TransactionsService {
 
     // if only isReceiptUploaded is provided
     else if (isReceiptUploaded !== undefined) {
-        indexName = 'ReceiptUploadedIndex';
+        indexName = 'ReceiptStatusIndex';
         key = 'isReceiptUploaded';
         value = isReceiptUploadedValue;
         queryParams = DynamoQueryWithIndexParams(indexName, key, value, 'Transactions');
