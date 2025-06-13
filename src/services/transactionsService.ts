@@ -59,6 +59,10 @@ export class TransactionsService {
 
   async filterTransactions(filters: IFilterTransactionsParams) {
     const {isReviewed, isReceiptUploaded} = filters;
+    // convert isReviewd and isReceiptUploaded to numbers if they are defined
+    filters.isReviewed = isReviewed ? Number(isReviewed) : undefined;
+    filters.isReceiptUploaded = isReceiptUploaded ? Number(isReceiptUploaded) : undefined;
+
 
     const indexMap = {
       card_no: 'CardNoIndex',
