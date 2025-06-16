@@ -34,11 +34,23 @@ export const DynamoQueryWithIndexParams = (
   tableName: string,
   projectionExpression?: string,
 ): any => {
+  let keyConditionExpression;
+  let expressionAttributeValues;
+
+  if (column !== 'posted_date'){
   console.log('value', typeof value);
-  const keyConditionExpression = `${column} = :attributeValue`;
-  const expressionAttributeValues = {
+  keyConditionExpression = `${column} = :attributeValue`;
+  expressionAttributeValues = {
     [`:attributeValue`]: typeof value === 'number' ? {N: value.toString()} : {S: value},
   };
+  }
+  else if (column === 'posted_date') {
+    console.log('value', typeof value);
+    keyConditionExpression = `posted_date BETWEEN :startDate AND :endDate`;
+expressionAttributeValues = {
+  ":startDate": { S: value[0] },
+  ":endDate": { S: value[1] }
+};} 
 
   return {
     TableName: tableName,

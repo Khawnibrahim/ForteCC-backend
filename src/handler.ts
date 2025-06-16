@@ -211,8 +211,8 @@ export const filterTransactionsHandler = async (
   try {
     // await jwtAuthMiddleware(event);
     console.log('event in filterTransactionsHandler:', event);
-    const {card_no, user_name, email, job_no, cost_code, gl_account, isReviewed, isReceiptUploaded} = event.queryStringParameters || {};
-    if (!card_no && !user_name && !email && !cost_code && !job_no && !gl_account && !isReviewed && !isReceiptUploaded) {
+    const {card_no, user_name, email, job_no, cost_code, gl_account, posted_date, isReviewed, isReceiptUploaded} = event.queryStringParameters || {};
+    if (!card_no && !user_name && !email && !cost_code && !job_no && !gl_account && !posted_date && !isReviewed && !isReceiptUploaded) {
       return createErrorResponse(400, 'At least one filter parameter is required');
     }
     console.log("isReceiptUploaded in filter transaction:", isReceiptUploaded);
@@ -224,6 +224,7 @@ export const filterTransactionsHandler = async (
       job_no,
       cost_code,
       gl_account,
+      posted_date,
       isReviewed,
       isReceiptUploaded
     });

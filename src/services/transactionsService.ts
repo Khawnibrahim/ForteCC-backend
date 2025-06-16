@@ -71,6 +71,7 @@ export class TransactionsService {
       job_no: 'JobNoIndex',
       cost_code: 'CostCodeIndex',
       gl_account: 'GLAccountIndex',
+      posted_date: 'PostedDateIndex',
       isReviewed: 'ReviewStatusIndex',
       isReceiptUploaded: 'ReceiptStatusIndex',
     };
