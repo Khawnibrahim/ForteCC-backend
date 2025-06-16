@@ -1,7 +1,7 @@
 import {inject, injectable} from 'tsyringe';
 import {IRepository} from '../interfaces';
 import {AttributeValue} from '@aws-sdk/client-dynamodb';
-import {DynamoQueryWithIndexParams} from '../repository/params';
+import {DynamoQueryWithIndexParams, DynamoScanWithRangeParams} from '../repository/params';
 import {QueryCommandInput} from '@aws-sdk/client-dynamodb';
 import {IFilterTransactionsParams} from '../interfaces';
 
@@ -81,8 +81,12 @@ export class TransactionsService {
       (key) => filters[key as keyof typeof filters] !== undefined,
     );
 
-    const indexName = indexMap[filterKey];
-    const keyValue = filters[filterKey];
+    const indexName = indexMap[filterKey]; // PostedDateIndex 
+    const keyValue = filters[filterKey]; // posted_date
+
+    if (keyValue == 'posted_date') {
+      const queryParams = DynamoScanWithRangeParams('Transactions', keyValue, filters.posted_date[0], filters.posted_date[1]);
+    }
 
     const queryParams = DynamoQueryWithIndexParams(indexName, filterKey, keyValue, 'Transactions');
 

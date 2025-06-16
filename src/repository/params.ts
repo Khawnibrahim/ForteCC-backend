@@ -87,14 +87,20 @@ export const DynamoScanWithRangeParams = (
   endValue: any,
   type: 'S' | 'N' = 'S'
 ): ScanCommandInput => {
-  const startAttr: AttributeValue = type === 'S' 
-    ? { S: startValue.toString() }
-    : { N: startValue.toString() };
-  
-  const endAttr: AttributeValue = type === 'S'
-    ? { S: endValue.toString() }
-    : { N: endValue.toString() };
-
+  // Function to determine the type of the value and return the appropriate DynamoDB attribute value
+    const determineType = (value: any): AttributeValue => {
+    if (typeof value === 'number') {
+      return { N: value.toString() }; // DynamoDB expects numbers as strings in the `N` format
+    }
+    return { S: value.toString() }; // Default to string (`S`) if not a number
+  };
+ 
+  const startAttr: AttributeValue = determineType(startValue);
+  const endAttr: AttributeValue = determineType(endValue);
+  console.log('startAttr', startAttr);
+  console.log('endAttr', endAttr);
+  console.log('fieldName', fieldName);
+  console.log('tableName', tableName);
   return {
     TableName: tableName,
     FilterExpression: `${fieldName} BETWEEN :start AND :end`,
