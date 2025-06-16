@@ -256,23 +256,17 @@ export class Repository {
     }
   }
 
-  /**
-   * Queries items with index from DynamoDB.
-   *
-   * @param {any} params - The parameters for the query.
-   * @returns {Promise<QueryCommandOutput>} - A Promise that resolves to the query result.
-   */
-  async retrieveReceipt(key: any): Promise<any> {
+
+  async scanItemsWithRange(scanParams: any): Promise<any> {
     try {
-      console.log('key', key);
-      const params = S3GetParams(key, process.env.RECEIPTS_BUCKET_NAME);
-      const command = this.getObjectCommandFactory.create(params);
+      console.log('scanParams', scanParams);
+      const command = this.scanCommandFactory.create(scanParams); // Create the scan command using the factory
       console.log('command', command);
-      // Set a URL expiration time (e.g., 1 hour)
-      const presignedUrl = await getSignedUrl(this.s3Client, command, {expiresIn: 3600});
-      return presignedUrl;
-    } catch (err) {
-      throw new Error(`Error while querying items: ${err.message}`);
+      console.info(`Scanning items...`);
+      return await this.dynamoClient.send(command); // Send the scan command
+    }
+    catch (err) {
+      throw new Error(`Error while scanning items: ${err.message}`);
     }
   }
 

@@ -57,12 +57,29 @@ export class TransactionsService {
     };
   }
 
+  private updateQueryParams(
+    queryParams: QueryCommandInput,
+    filterExpression: string | undefined,
+    expressionAttributeValues: Record<string, any>,
+  ): QueryCommandInput {
+    if (filterExpression) {
+      queryParams.FilterExpression = queryParams.FilterExpression
+        ? `${queryParams.FilterExpression} AND ${filterExpression}`
+        : filterExpression;
+
+      queryParams.ExpressionAttributeValues = {
+        ...queryParams.ExpressionAttributeValues,
+        ...expressionAttributeValues,
+      };
+    }
+    return queryParams;
+  }
+
   async filterTransactions(filters: IFilterTransactionsParams) {
     const {isReviewed, isReceiptUploaded} = filters;
     // convert isReviewd and isReceiptUploaded to numbers if they are defined
     filters.isReviewed = isReviewed ? Number(isReviewed) : undefined;
     filters.isReceiptUploaded = isReceiptUploaded ? Number(isReceiptUploaded) : undefined;
-
 
     const indexMap = {
       card_no: 'CardNoIndex',
@@ -81,29 +98,47 @@ export class TransactionsService {
       (key) => filters[key as keyof typeof filters] !== undefined,
     );
 
-    const indexName = indexMap[filterKey]; // PostedDateIndex 
-    const keyValue = filters[filterKey]; // posted_date
-
-    if (keyValue == 'posted_date') {
-      const queryParams = DynamoScanWithRangeParams('Transactions', keyValue, filters.posted_date[0], filters.posted_date[1]);
-    }
-
-    const queryParams = DynamoQueryWithIndexParams(indexName, filterKey, keyValue, 'Transactions');
-
+    const indexName = indexMap[filterKey];
+    const keyValue = filters[filterKey];
+    console.info('Filter Key:', filterKey);
     const {filterExpression, expressionAttributeValues} = this.buildFilterExpressions({
       filterKey,
       isReviewed,
       isReceiptUploaded,
     });
-
-    if (filterExpression) {
-      queryParams.FilterExpression = filterExpression;
-      queryParams.ExpressionAttributeValues = {
-        ...queryParams.ExpressionAttributeValues,
-        ...expressionAttributeValues,
-      };
+    let response: any;
+    // if we are given posted_date, we need to use scan with range
+    if (filterKey === 'posted_date') {
+      const queryParams = DynamoScanWithRangeParams(
+        'Transactions',
+        filterKey,
+        filters.posted_date[0],
+        filters.posted_date[1],
+      );
+      if (filterExpression) {
+        queryParams.FilterExpression = `${queryParams.FilterExpression} AND ${filterExpression}`;
+        queryParams.ExpressionAttributeValues = {
+          ...queryParams.ExpressionAttributeValues,
+          ...expressionAttributeValues,
+        };
+      }
+      response = await this.repository.scanItemsWithRange(queryParams);
+    } else { // if we are given any other filter, we need to use query with index
+      const queryParams = DynamoQueryWithIndexParams(
+        indexName,
+        filterKey,
+        keyValue,
+        'Transactions',
+      );
+      if (filterExpression) {
+        queryParams.FilterExpression = filterExpression;
+        queryParams.ExpressionAttributeValues = {
+          ...queryParams.ExpressionAttributeValues,
+          ...expressionAttributeValues,
+        };
+      }
+      response = await this.repository.queryItemsWithIndex(queryParams);
     }
-    const response = await this.repository.queryItemsWithIndex(queryParams);
     return response.Items || [];
   }
 }

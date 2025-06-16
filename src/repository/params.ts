@@ -85,7 +85,6 @@ export const DynamoScanWithRangeParams = (
   fieldName: string,
   startValue: any,
   endValue: any,
-  type: 'S' | 'N' = 'S'
 ): ScanCommandInput => {
   // Function to determine the type of the value and return the appropriate DynamoDB attribute value
     const determineType = (value: any): AttributeValue => {
@@ -94,6 +93,10 @@ export const DynamoScanWithRangeParams = (
     }
     return { S: value.toString() }; // Default to string (`S`) if not a number
   };
+  console.log('startValue', startValue);
+  console.log('endValue', endValue);
+  console.log('typeof startValue', typeof startValue);
+  console.log('typeof endValue', typeof endValue);
  
   const startAttr: AttributeValue = determineType(startValue);
   const endAttr: AttributeValue = determineType(endValue);

@@ -404,6 +404,7 @@ export interface IRepository {
   retrieveReceipt(key: any): Promise<any>;
   updateTransactionsWithUserName(transactions: any, item: any): Promise<any>;
   removeAttr(tableName: string, idType: string, id: string, removeAttrs: string[]);
+  scanItemsWithRange(params: any): Promise<any>
 }
 
 /**
