@@ -34,23 +34,11 @@ export const DynamoQueryWithIndexParams = (
   tableName: string,
   projectionExpression?: string,
 ): any => {
-  let keyConditionExpression;
-  let expressionAttributeValues;
-
-  if (column !== 'posted_date'){
   console.log('value', typeof value);
-  keyConditionExpression = `${column} = :attributeValue`;
-  expressionAttributeValues = {
+  const keyConditionExpression = `${column} = :attributeValue`;
+  const expressionAttributeValues = {
     [`:attributeValue`]: typeof value === 'number' ? {N: value.toString()} : {S: value},
   };
-  }
-  else if (column === 'posted_date') {
-    console.log('value', typeof value);
-    keyConditionExpression = `posted_date BETWEEN :startDate AND :endDate`;
-expressionAttributeValues = {
-  ":startDate": { S: value[0] },
-  ":endDate": { S: value[1] }
-};} 
 
   return {
     TableName: tableName,
@@ -79,6 +67,41 @@ export const DynamoQueryWithIndexParamsString = (
     KeyConditionExpression: keyConditionExpression,
     ExpressionAttributeValues: expressionAttributeValues,
     // ProjectionExpression: projectionExpression, // ProjectionExpression is optional
+  };
+};
+
+/**
+ * Generates parameters for scanning a DynamoDB table with a range filter.
+ *
+ * @param {string} tableName - The name of the DynamoDB table to scan.
+ * @param {string} fieldName - The name of the field to filter on.
+ * @param {any} startValue - The start value for the range filter.
+ * @param {any} endValue - The end value for the range filter.
+ * @param {string} [type='S'] - The DynamoDB attribute type ('S' for string, 'N' for number, etc.).
+ * @returns {ScanCommandInput} An object containing the DynamoDB scan parameters with range filter.
+ */
+export const DynamoScanWithRangeParams = (
+  tableName: string,
+  fieldName: string,
+  startValue: any,
+  endValue: any,
+  type: 'S' | 'N' = 'S'
+): ScanCommandInput => {
+  const startAttr: AttributeValue = type === 'S' 
+    ? { S: startValue.toString() }
+    : { N: startValue.toString() };
+  
+  const endAttr: AttributeValue = type === 'S'
+    ? { S: endValue.toString() }
+    : { N: endValue.toString() };
+
+  return {
+    TableName: tableName,
+    FilterExpression: `${fieldName} BETWEEN :start AND :end`,
+    ExpressionAttributeValues: {
+      ':start': startAttr,
+      ':end': endAttr
+    }
   };
 };
 
