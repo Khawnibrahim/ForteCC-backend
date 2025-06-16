@@ -1,7 +1,7 @@
 import {inject, injectable} from 'tsyringe';
 import {IRepository} from '../interfaces';
 import {AttributeValue} from '@aws-sdk/client-dynamodb';
-import {DynamoQueryWithIndexParams, DynamoScanWithRangeParams} from '../repository/params';
+import {DynamoQueryWithIndexParams, DynamoScanWithRangeParams, indexMap} from '../repository/params';
 import {QueryCommandInput} from '@aws-sdk/client-dynamodb';
 import {IFilterTransactionsParams} from '../interfaces';
 
@@ -57,22 +57,29 @@ export class TransactionsService {
     };
   }
 
-  private updateQueryParams(
-    queryParams: QueryCommandInput,
-    filterExpression: string | undefined,
-    expressionAttributeValues: Record<string, any>,
-  ): QueryCommandInput {
-    if (filterExpression) {
-      queryParams.FilterExpression = queryParams.FilterExpression
-        ? `${queryParams.FilterExpression} AND ${filterExpression}`
-        : filterExpression;
+  /**
+   * @desc Update queryParams if additional filters exist.
+   * @param queryParams 
+   * @param filterExpression 
+   * @param expressionAttributeValues 
+   * @returns 
+   */
 
-      queryParams.ExpressionAttributeValues = {
-        ...queryParams.ExpressionAttributeValues,
-        ...expressionAttributeValues,
-      };
-    }
-    return queryParams;
+  private applyAdditionalFilters(
+    queryParams: any,
+    filterExpression?: string,
+    expressionAttributeValues?: Record<string, any>,
+  ): void {
+    if (!filterExpression) return;
+
+    queryParams.FilterExpression = queryParams.FilterExpression
+      ? `${queryParams.FilterExpression} AND ${filterExpression}`
+      : filterExpression;
+
+    queryParams.ExpressionAttributeValues = {
+      ...queryParams.ExpressionAttributeValues,
+      ...expressionAttributeValues,
+    };
   }
 
   async filterTransactions(filters: IFilterTransactionsParams) {
@@ -81,18 +88,6 @@ export class TransactionsService {
     filters.isReviewed = isReviewed ? Number(isReviewed) : undefined;
     filters.isReceiptUploaded = isReceiptUploaded ? Number(isReceiptUploaded) : undefined;
 
-    const indexMap = {
-      card_no: 'CardNoIndex',
-      user_name: 'UserNameIndex',
-      email: 'UserEmailIndex',
-      job_no: 'JobNoIndex',
-      cost_code: 'CostCodeIndex',
-      gl_account: 'GLAccountIndex',
-      posted_date: 'PostedDateIndex',
-      isReviewed: 'ReviewStatusIndex',
-      isReceiptUploaded: 'ReceiptStatusIndex',
-    };
-
     // Determine the primary filter (first non-undefined key from the prioritized list)
     const filterKey = Object.keys(indexMap).find(
       (key) => filters[key as keyof typeof filters] !== undefined,
@@ -100,43 +95,22 @@ export class TransactionsService {
 
     const indexName = indexMap[filterKey];
     const keyValue = filters[filterKey];
-    console.info('Filter Key:', filterKey);
     const {filterExpression, expressionAttributeValues} = this.buildFilterExpressions({
       filterKey,
       isReviewed,
       isReceiptUploaded,
     });
+    let queryParams: any;
     let response: any;
     // if we are given posted_date, we need to use scan with range
     if (filterKey === 'posted_date') {
-      const queryParams = DynamoScanWithRangeParams(
-        'Transactions',
-        filterKey,
-        filters.posted_date[0],
-        filters.posted_date[1],
-      );
-      if (filterExpression) {
-        queryParams.FilterExpression = `${queryParams.FilterExpression} AND ${filterExpression}`;
-        queryParams.ExpressionAttributeValues = {
-          ...queryParams.ExpressionAttributeValues,
-          ...expressionAttributeValues,
-        };
-      }
+      queryParams = DynamoScanWithRangeParams('Transactions', filterKey, filters[filterKey][0], filters[filterKey][1]);
+      this.applyAdditionalFilters(queryParams, filterExpression, expressionAttributeValues);
       response = await this.repository.scanItemsWithRange(queryParams);
-    } else { // if we are given any other filter, we need to use query with index
-      const queryParams = DynamoQueryWithIndexParams(
-        indexName,
-        filterKey,
-        keyValue,
-        'Transactions',
-      );
-      if (filterExpression) {
-        queryParams.FilterExpression = filterExpression;
-        queryParams.ExpressionAttributeValues = {
-          ...queryParams.ExpressionAttributeValues,
-          ...expressionAttributeValues,
-        };
-      }
+    } else {
+      // if we are given any other filter, we need to use query with index
+      queryParams = DynamoQueryWithIndexParams(indexName, filterKey, keyValue, 'Transactions');
+      this.applyAdditionalFilters(queryParams, filterExpression, expressionAttributeValues);
       response = await this.repository.queryItemsWithIndex(queryParams);
     }
     return response.Items || [];
