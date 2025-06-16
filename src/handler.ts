@@ -224,7 +224,7 @@ export const filterTransactionsHandler = async (
       job_no,
       cost_code,
       gl_account,
-      posted_date: [start_posted_date, end_posted_date],
+      posted_date: start_posted_date && end_posted_date ? [start_posted_date, end_posted_date] : undefined,
       isReviewed,
       isReceiptUploaded
     });

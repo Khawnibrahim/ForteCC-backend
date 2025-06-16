@@ -435,7 +435,7 @@ export interface IFilterTransactionsParams {
   job_no?: string;
   cost_code?: string;
   gl_account?: string;
-  posted_date?: [string, string];
+  posted_date?: any;
   isReviewed?: number;
   isReceiptUploaded?: number;
 }
