@@ -18,6 +18,23 @@ import {
 import {SendEmailCommandInput} from '@aws-sdk/client-ses';
 import {marshall} from '@aws-sdk/util-dynamodb';
 
+
+/**
+ * All the rows with their index names in all the tables.
+ */
+
+export const indexMap = {
+  card_no: 'CardNoIndex',
+  user_name: 'UserNameIndex',
+  email: 'UserEmailIndex',
+  job_no: 'JobNoIndex',
+  cost_code: 'CostCodeIndex',
+  gl_account: 'GLAccountIndex',
+  posted_date: 'PostedDateIndex',
+  isReviewed: 'ReviewStatusIndex',
+  isReceiptUploaded: 'ReceiptStatusIndex',
+} as const;
+
 /**
  * Generates parameters for querying data from DynamoDB with an index.
  *
