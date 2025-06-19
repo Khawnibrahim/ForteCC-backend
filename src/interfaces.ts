@@ -436,6 +436,7 @@ export interface IFilterTransactionsParams {
   cost_code?: string;
   gl_account?: string;
   posted_date?: any;
+  site?: string;
   isReviewed?: number;
   isReceiptUploaded?: number;
 }

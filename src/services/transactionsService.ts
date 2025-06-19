@@ -33,10 +33,12 @@ export class TransactionsService {
     filterKey,
     isReviewed,
     isReceiptUploaded,
+    site
   }: {
     filterKey?: string;
     isReviewed?: number;
     isReceiptUploaded?: number;
+    site?: string;
   }) {
     const filterExpressions: string[] = [];
     const expressionAttributeValues: Record<string, any> = {};
@@ -50,6 +52,12 @@ export class TransactionsService {
       filterExpressions.push('isReceiptUploaded = :isReceiptUploaded');
       expressionAttributeValues[':isReceiptUploaded'] = {N: isReceiptUploaded.toString()};
     }
+
+    if (filterKey !== 'site' && site !== undefined) {
+      filterExpressions.push('site = :site');
+      expressionAttributeValues[':site'] = {S: site.toString()};
+    }
+
 
     return {
       filterExpression: filterExpressions.length ? filterExpressions.join(' AND ') : undefined,
@@ -83,11 +91,11 @@ export class TransactionsService {
   }
 
   async filterTransactions(filters: IFilterTransactionsParams) {
-    const {isReviewed, isReceiptUploaded} = filters;
+    const {isReviewed, isReceiptUploaded, site} = filters;
     // convert isReviewd and isReceiptUploaded to numbers if they are defined
     filters.isReviewed = isReviewed ? Number(isReviewed) : undefined;
     filters.isReceiptUploaded = isReceiptUploaded ? Number(isReceiptUploaded) : undefined;
-
+    filters.site = site ? String(site) : undefined;
     // Determine the primary filter (first non-undefined key from the prioritized list)
     const filterKey = Object.keys(indexMap).find(
       (key) => filters[key as keyof typeof filters] !== undefined,
@@ -99,6 +107,7 @@ export class TransactionsService {
       filterKey,
       isReviewed,
       isReceiptUploaded,
+      site
     });
     let queryParams: any;
     let response: any;

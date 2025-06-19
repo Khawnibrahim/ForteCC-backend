@@ -211,8 +211,8 @@ export const filterTransactionsHandler = async (
   try {
     // await jwtAuthMiddleware(event);
     console.log('event in filterTransactionsHandler:', event);
-    const {card_no, user_name, email, job_no, cost_code, gl_account, start_posted_date, end_posted_date , isReviewed, isReceiptUploaded} = event.queryStringParameters || {};
-    if (!card_no && !user_name && !email && !cost_code && !job_no && !gl_account && !start_posted_date && !end_posted_date && !isReviewed && !isReceiptUploaded) {
+    const {card_no, user_name, email, job_no, cost_code, gl_account, start_posted_date, end_posted_date , site , isReviewed, isReceiptUploaded} = event.queryStringParameters || {};
+    if (!card_no && !user_name && !email && !cost_code && !job_no && !gl_account && !start_posted_date && !end_posted_date && !site && !isReviewed && !isReceiptUploaded) {
       return createErrorResponse(400, 'At least one filter parameter is required');
     }
     console.log("isReceiptUploaded in filter transaction:", isReceiptUploaded);
@@ -225,6 +225,7 @@ export const filterTransactionsHandler = async (
       cost_code,
       gl_account,
       posted_date: start_posted_date && end_posted_date ? [start_posted_date, end_posted_date] : undefined,
+      site,
       isReviewed,
       isReceiptUploaded
     });
@@ -281,9 +282,10 @@ export const creditCardMappingsHandler = async (
     // await jwtAuthMiddleware(event);
     const httpMethod = event.httpMethod;
     if (httpMethod === 'POST') {
-      const {user_name, credit_card_no, email} = JSON.parse(event.body);
+      const {user_name, credit_card_no, email, approver, company} = JSON.parse(event.body);
       const mapping_id = uuidv4();
-      const item = {mapping_id, user_name: user_name, card_no: credit_card_no, email: email};
+      const item = {mapping_id, user_name: user_name, card_no: credit_card_no, email: email, approver: approver, company: company};
+      console.log('result in creditCardMappingsHandler:', item);
       const result = await cardMappingService.populateCardMappingTable(item);
       return createSuccessResponse(200, result);
     } else if (httpMethod === 'PATCH') {
