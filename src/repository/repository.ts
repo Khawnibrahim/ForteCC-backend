@@ -284,4 +284,18 @@ export class Repository {
   //     throw new Error(`Error while trying to batch get items: ${err.message}`);
   //   }
   // }
+
+  async scanItemsWithRange(scanParams: any): Promise<any> {
+    try {
+      console.log('scanParams', scanParams);
+      const command = this.scanCommandFactory.create(scanParams); // Create the scan command using the factory
+      console.log('command', command);
+      console.info(`Scanning items...`);
+      return await this.dynamoClient.send(command); // Send the scan command
+    }
+    catch (err) {
+      throw new Error(`Error while scanning items: ${err.message}`);
+    }
+  }
+
 }

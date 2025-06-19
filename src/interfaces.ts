@@ -404,6 +404,7 @@ export interface IRepository {
   retrieveReceipt(key: any): Promise<any>;
   updateTransactionsWithUserName(transactions: any, item: any): Promise<any>;
   removeAttr(tableName: string, idType: string, id: string, removeAttrs: string[]);
+  scanItemsWithRange(params: any): Promise<any>
 }
 
 /**
@@ -434,6 +435,7 @@ export interface IFilterTransactionsParams {
   job_no?: string;
   cost_code?: string;
   gl_account?: string;
+  posted_date?: any;
   isReviewed?: number;
   isReceiptUploaded?: number;
 }

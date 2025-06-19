@@ -18,6 +18,23 @@ import {
 import {SendEmailCommandInput} from '@aws-sdk/client-ses';
 import {marshall} from '@aws-sdk/util-dynamodb';
 
+
+/**
+ * All the rows with their index names in all the tables.
+ */
+
+export const indexMap = {
+  card_no: 'CardNoIndex',
+  user_name: 'UserNameIndex',
+  email: 'UserEmailIndex',
+  job_no: 'JobNoIndex',
+  cost_code: 'CostCodeIndex',
+  gl_account: 'GLAccountIndex',
+  posted_date: 'PostedDateIndex',
+  isReviewed: 'ReviewStatusIndex',
+  isReceiptUploaded: 'ReceiptStatusIndex',
+} as const;
+
 /**
  * Generates parameters for querying data from DynamoDB with an index.
  *
@@ -67,6 +84,50 @@ export const DynamoQueryWithIndexParamsString = (
     KeyConditionExpression: keyConditionExpression,
     ExpressionAttributeValues: expressionAttributeValues,
     // ProjectionExpression: projectionExpression, // ProjectionExpression is optional
+  };
+};
+
+/**
+ * Generates parameters for scanning a DynamoDB table with a range filter.
+ *
+ * @param {string} tableName - The name of the DynamoDB table to scan.
+ * @param {string} fieldName - The name of the field to filter on.
+ * @param {any} startValue - The start value for the range filter.
+ * @param {any} endValue - The end value for the range filter.
+ * @param {string} [type='S'] - The DynamoDB attribute type ('S' for string, 'N' for number, etc.).
+ * @returns {ScanCommandInput} An object containing the DynamoDB scan parameters with range filter.
+ */
+export const DynamoScanWithRangeParams = (
+  tableName: string,
+  fieldName: string,
+  startValue: any,
+  endValue: any,
+): ScanCommandInput => {
+  // Function to determine the type of the value and return the appropriate DynamoDB attribute value
+    const determineType = (value: any): AttributeValue => {
+    if (typeof value === 'number') {
+      return { N: value.toString() }; // DynamoDB expects numbers as strings in the `N` format
+    }
+    return { S: value.toString() }; // Default to string (`S`) if not a number
+  };
+  console.log('startValue', startValue);
+  console.log('endValue', endValue);
+  console.log('typeof startValue', typeof startValue);
+  console.log('typeof endValue', typeof endValue);
+ 
+  const startAttr: AttributeValue = determineType(startValue);
+  const endAttr: AttributeValue = determineType(endValue);
+  console.log('startAttr', startAttr);
+  console.log('endAttr', endAttr);
+  console.log('fieldName', fieldName);
+  console.log('tableName', tableName);
+  return {
+    TableName: tableName,
+    FilterExpression: `${fieldName} BETWEEN :start AND :end`,
+    ExpressionAttributeValues: {
+      ':start': startAttr,
+      ':end': endAttr
+    }
   };
 };
 

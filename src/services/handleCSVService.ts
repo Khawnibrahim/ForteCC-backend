@@ -36,6 +36,20 @@ export class HandleCSVService implements IHandleCSVService {
     });
   }
 
+
+  /**
+   * Parses a date string into ISO format (YYYY-MM-DD).
+   *
+   * @param dateStr The date string to parse.
+   * @param fallback A fallback date string in case parsing fails.
+   * @returns The date in ISO format or the fallback date.
+   */
+  private parseDateToISO(dateStr: string, fallback: string = '1970-01-01'): string {
+  const date = new Date(dateStr);
+  return !isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : fallback;
+}
+
+
   /**
    * Prepares a list of objects suitable for DynamoDB batch write operation.
    *
@@ -49,11 +63,13 @@ export class HandleCSVService implements IHandleCSVService {
       const credit = parseFloat(row[keys[6]] || '0');
       // Calculate amount as debit - credit
       const amount = debit - credit;
+      const transactionDateISO = this.parseDateToISO(row[keys[0]] || '');
+      const postedDateISO = this.parseDateToISO(row[keys[1]] || '');
       
       return {
         transaction_id: {S: uuidv4()},
-        transaction_date: {S: row[keys[0]] || '0'},
-        posted_date: {S: row[keys[1]] || '0'},
+        transaction_date: {S: transactionDateISO || '0'},
+        posted_date: {S: postedDateISO || '0'},
         card_no: {S: row[keys[2]] || '0'},
         description: {S: row[keys[3]] || '0'},
         category: {S: row[keys[4]] || '0'},
