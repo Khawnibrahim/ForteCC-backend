@@ -414,7 +414,7 @@ export const DynamoScanParams = (tableName: string): ScanCommandInput => {
  *
  * @returns {SendEmailCommandInput} An object containing the SES email parameters.
  */
-export const SESParams = (email): SendEmailCommandInput => ({
+export const SESParams = (email: string, count: number): SendEmailCommandInput => ({
   Destination: {
     ToAddresses: [`${email}`],
     CcAddresses: [],
@@ -424,11 +424,13 @@ export const SESParams = (email): SendEmailCommandInput => ({
     Body: {
       Html: {
         Charset: 'UTF-8',
-        Data: `Please upload a receipt for transaction made thanks!`,
+        Data: `Please upload a receipt for transaction made thanks! 
+               Use this Link: https://dev.dkhghz2wkzq5e.amplifyapp.com/signin/employee
+               You have ${count} transaction(s) that require receipt upload. Please log in to the system to upload the receipts`,
+               
       },
       Text: {
-        Charset: 'UTF-8',
-        Data: 'This is the message body in text format.',
+        Data: `This is the message body in text format.`,
       },
     },
     Subject: {
@@ -444,6 +446,9 @@ export const SESParams = (email): SendEmailCommandInput => ({
   // ReturnPathArn: '', // Optional: Add if you want to specify a return path ARN
   // SourceArn: '', // Optional: Specify a source ARN if you have one
 });
+
+
+
 
 
 export const FilterExpressionReviewReceiptParams = (isReviewedValue?: number, isReceiptUploadedValue?: number) => {
