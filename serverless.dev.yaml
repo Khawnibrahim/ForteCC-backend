@@ -196,6 +196,7 @@ resources:
             AttributeType: S
           - AttributeName: card_no
             AttributeType: S
+            
         KeySchema:
           - AttributeName: mapping_id
             KeyType: HASH

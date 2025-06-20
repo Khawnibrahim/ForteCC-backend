@@ -8,7 +8,7 @@ import {
 } from '../repository/params';
 import {AttributeValue} from '@aws-sdk/client-dynamodb';
 import {ValidationError} from '../errors';
-import { unmarshall } from '@aws-sdk/util-dynamodb';
+import {unmarshall} from '@aws-sdk/util-dynamodb';
 
 /**
  * Service for handling file uploads to S3.
@@ -37,7 +37,7 @@ export class CardMappingService {
     return await this.repository.queryItemsWithIndex(queryParams);
   }
 
-  async addAttributeToTransactions(userName: string, email:string, cardNo: string): Promise<void> {
+  async addAttributeToTransactions(userName: string, email: string, cardNo: string): Promise<void> {
     const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
     console.log('transactions', transactions);
     const updatePromises = [];
@@ -87,7 +87,13 @@ export class CardMappingService {
         }
         // else, process the updated item
         console.log('Detected MODIFY event, processing updated item.');
-        await this.processCardMappingUpdate(newUserName, newEmail, newCardNo, oldCardNo, changedAttributes);
+        await this.processCardMappingUpdate(
+          newUserName,
+          newEmail,
+          newCardNo,
+          oldCardNo,
+          changedAttributes,
+        );
         break;
       // if the event is a REMOVE, no action is needed
       case 'REMOVE':
@@ -98,21 +104,27 @@ export class CardMappingService {
     }
   }
 
-  async updateTransactionsWithUserNameEmail(cardNo: string, userName: string, email: string): Promise<void> {
+  async updateTransactionsWithUserNameEmail(
+    cardNo: string,
+    userName: string,
+    email: string,
+  ): Promise<void> {
     if (!cardNo || !userName || !email) return;
-    console.log(`🚀 Updating transactions for card_no: ${cardNo} with user_name: ${userName} and email : ${email}`);
+    console.log(
+      `🚀 Updating transactions for card_no: ${cardNo} with user_name: ${userName} and email : ${email}`,
+    );
 
     const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
     const updatePromises = transactions.Items.map((transaction) => {
-    const transactionId = transaction.transaction_id.S;
-    const updateData: Record<string, { S: string }> = {};
-    // Prepare the update data based on the provided userName and email
-    if (userName) {
-      updateData['user_name'] = { S: userName };
-    }
-    if (email) {
-      updateData['email'] = { S: email };
-    }
+      const transactionId = transaction.transaction_id.S;
+      const updateData: Record<string, {S: string}> = {};
+      // Prepare the update data based on the provided userName and email
+      if (userName) {
+        updateData['user_name'] = {S: userName};
+      }
+      if (email) {
+        updateData['email'] = {S: email};
+      }
       return this.repository.patchItem('Transactions', 'transaction_id', transactionId, updateData);
     });
 
@@ -145,13 +157,12 @@ export class CardMappingService {
       await this.removeUserNameFromCard(oldCardNo);
       await this.updateTransactionsWithUserNameEmail(newCardNo, newUserName, newEmail);
     } else if (changedAttributes.includes('user_name')) {
-      // if only user_name is updated, we update the transactions with the new user_name with email if its given email 
+      // if only user_name is updated, we update the transactions with the new user_name with email if its given email
       await this.updateTransactionsWithUserNameEmail(oldCardNo, newUserName, newEmail);
-    } else if (changedAttributes.includes('email')){
+    } else if (changedAttributes.includes('email')) {
       // if only email is updated, we update the transactions with the new email with user_name if its given user_name
       await this.updateTransactionsWithUserNameEmail(oldCardNo, newUserName, newEmail);
-    }
-    else {
+    } else {
       console.log('⚠️ No relevant changes detected. Skipping update.');
     }
   }
@@ -160,6 +171,8 @@ export class CardMappingService {
     email?: string;
     card_no?: string;
     user_name?: string;
+    approver?: string;
+    company?: string;
   }): Promise<void> {
     const indexMapping: Record<string, string> = {
       email: 'UserEmailIndex',
@@ -198,10 +211,28 @@ export class CardMappingService {
     if (!item.email || !item.user_name || !item.card_no) {
       throw new Error('Email, username, and card_no are required fields.');
     }
-    const params = {email: item.email, card_no: item.card_no, user_name: item.user_name};
+    let params: {
+      email: string;
+      card_no: string;
+      user_name: string;
+      approver?: string;
+      company?: string;
+    } = {
+      email: item.email,
+      card_no: item.card_no,
+      user_name: item.user_name,
+    };
+    console.log('params in populateCardMappingTable:', params);
+    if (item.approver) {
+      params.approver = item.approver;
+    }
+    if (item.company) {
+      params.company = item.company;
+    }
+    console.log('Checking uniqueness for params:', params);
     await this.checkUniqueAttr(params);
     // Insert only if email, username, and card_no are all unique
-    console.info(`Inserting new item...`);
+    console.info(`Inserting new item...`, item);
     return await this.repository.writeItem(item);
   }
 
@@ -240,7 +271,7 @@ export class CardMappingService {
   //   try {
   //     const batchSize = 100; // DynamoDB batch get limit
   //     const results = [];
-      
+
   //     // Process card numbers in batches
   //     for (let i = 0; i < cardNumbers.length; i += batchSize) {
   //       const batch = cardNumbers.slice(i, i + batchSize);
@@ -253,13 +284,13 @@ export class CardMappingService {
   //           }
   //         }
   //       };
-        
+
   //       const response = await this.repository.batchGetItems(params);
   //       if (response.Responses[process.env.CREDIT_CARD_MAPPINGS_TABLE]) {
   //         results.push(...response.Responses[process.env.CREDIT_CARD_MAPPINGS_TABLE]);
   //       }
   //     }
-      
+
   //     return results.map(item => unmarshall(item));
   //   } catch (error) {
   //     console.error('Error getting card mappings:', error);

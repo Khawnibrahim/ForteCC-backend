@@ -282,9 +282,10 @@ export const creditCardMappingsHandler = async (
     // await jwtAuthMiddleware(event);
     const httpMethod = event.httpMethod;
     if (httpMethod === 'POST') {
-      const {user_name, credit_card_no, email} = JSON.parse(event.body);
+      const {user_name, credit_card_no, email, approver, company} = JSON.parse(event.body);
       const mapping_id = uuidv4();
-      const item = {mapping_id, user_name: user_name, card_no: credit_card_no, email: email};
+      const item = {mapping_id, user_name: user_name, card_no: credit_card_no, email: email, approver: approver, company: company};
+      console.log('result in creditCardMappingsHandler:', item);
       const result = await cardMappingService.populateCardMappingTable(item);
       return createSuccessResponse(200, result);
     } else if (httpMethod === 'PATCH') {
