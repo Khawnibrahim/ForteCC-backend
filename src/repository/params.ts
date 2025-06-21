@@ -424,9 +424,13 @@ export const SESParams = (email: string, count: number): SendEmailCommandInput =
     Body: {
       Html: {
         Charset: 'UTF-8',
-        Data: `Please upload a receipt for transaction made thanks! 
-               Use this Link: https://dev.dkhghz2wkzq5e.amplifyapp.com/signin/employee
-               You have ${count} transaction(s) that require receipt upload. Please log in to the system to upload the receipts`,
+        Data: `
+          Please upload a receipt for the transaction made. Thanks!<br/>
+          Use this Link: <a href="https://dev.dkhghz2wkzq5e.amplifyapp.com/signin/employee">
+          https://dev.dkhghz2wkzq5e.amplifyapp.com/signin/employee</a><br/>
+          You have ${count} transaction(s) that require receipt upload.
+          Please log in to the system to upload the receipts.
+          `,
                
       },
       Text: {
@@ -435,7 +439,7 @@ export const SESParams = (email: string, count: number): SendEmailCommandInput =
     },
     Subject: {
       Charset: 'UTF-8',
-      Data: 'Test email',
+      Data: 'Test email - From Development Environment',
     },
   },
   Source: 'noreply@fortecc.com', // Make sure this sender email is verified in SES

@@ -63,19 +63,13 @@ export class NotificationsService implements INotificationsService {
       cardCountMap[card] = (cardCountMap[card] || 0) + 1;
     }
 
-    // Filter the scan results to include only the records whose card_no is in the creditCardNosList
-    // const filteredRecords = scanResults.filter((item) => creditCardNos.includes(item.card_no));
-    // return filteredRecords;
-    
     const filteredRecords = scanResults
     .filter(item => cardCountMap[item.card_no])
     .map(item => ({
       ...item,
       usageCount: cardCountMap[item.card_no],  // add how many times it was found
     }));
-
   return filteredRecords;
-
   }
 
   /**
