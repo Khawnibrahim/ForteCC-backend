@@ -252,6 +252,25 @@ export const isReviewedHandler = async (
   }
 };
 
+export const isReviewedBatchHandler = async (
+  event: APIGatewayProxyEvent,
+): Promise<APIGatewayProxyResult> => {
+  try {
+    console.log('event in isReviewedBatchHandler:', event);
+    // await jwtAuthMiddleware(event);
+    const body = JSON.parse(event.body); // body has transactionIds and isReviewed status
+    let patchItem:string[]= [];
+    for (const transactionIdValue of body.transactionId) {
+     patchItem.push(await transactionsService.patchIsReviewed(transactionIdValue,body));
+    }
+    console.log("patchItem:",patchItem);
+    return createSuccessResponse(200, patchItem);
+  } catch (err) {
+    console.error(`Error processing handleCreditCardMappings`);
+    return createErrorResponse(500, err.message);
+  }
+};
+
 export const previewReceiptHandler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
