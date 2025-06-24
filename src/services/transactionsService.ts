@@ -4,6 +4,7 @@ import {AttributeValue} from '@aws-sdk/client-dynamodb';
 import {DynamoQueryWithIndexParams, DynamoScanWithRangeParams, indexMap} from '../repository/params';
 import {QueryCommandInput} from '@aws-sdk/client-dynamodb';
 import {IFilterTransactionsParams} from '../interfaces';
+import { unmarshall } from '@aws-sdk/util-dynamodb';  
 
 /**
  * Service for handling file uploads to S3.
@@ -122,6 +123,7 @@ export class TransactionsService {
       this.applyAdditionalFilters(queryParams, filterExpression, expressionAttributeValues);
       response = await this.repository.queryItemsWithIndex(queryParams);
     }
+    response.Items = response.Items?.map((item: any) => unmarshall(item));
     return response.Items || [];
   }
 }
