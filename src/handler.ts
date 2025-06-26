@@ -170,6 +170,23 @@ export const scanJoinTablesHandler = async (
   }
 };
 
+export const handleTransactionDynamoDBStream = async (event: any): Promise<void> => {
+  try {
+    console.log('event in handleMappingsDynamoDBStream:', event);
+    const record = event.Records[0];
+    if (!record) {
+      console.error('No DynamoDB record found');
+    }
+    console.log('record', event.Records[0]);
+    await transactionsService.manageDynamodbStream(
+      record.dynamodb.OldImage,
+      record.dynamodb.NewImage,
+      record.eventName,
+    );
+  } catch (err) {
+    console.error('Error processing DynamoDB Stream:', err.message);
+  }
+};
 
 export const handleMappingsDynamoDBStream = async (event: any): Promise<void> => {
   try {

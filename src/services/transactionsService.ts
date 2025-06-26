@@ -126,4 +126,67 @@ export class TransactionsService {
     response.Items = response.Items?.map((item: any) => unmarshall(item));
     return response.Items || [];
   }
+
+  async addAttributeToTransactions(userName: string, email: string, cardNo: string): Promise<void> {
+    const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
+    console.log('transactions', transactions);
+    const updatePromises = [];
+    
+    for (const transaction of transactions.Items) {
+      const transactionId = transaction.transaction_id.S;
+      const updatesData: Record<string, AttributeValue> = {};
+      
+      if (userName) {
+        updatesData.user_name = {S: userName};
+      }
+      if (email) {
+        updatesData.email = {S: email};
+      }
+      
+      console.log('updatesData', updatesData);
+      updatePromises.push(
+        this.repository.patchItem('Transactions', 'transaction_id', transactionId, updatesData),
+      );
+    }
+    
+    await Promise.all(updatePromises);
+    console.log('✅ Successfully updated transactions with user_name.');
+  }
+
+   async manageDynamodbStream(oldImage?: any, newImage?: any, eventName?: string): Promise<void> {
+    const newUserName = newImage.user_name?.S;
+    const newEmail = newImage.email?.S;
+    const newCardNo = newImage?.card_no?.S;
+    const oldCardNo = oldImage?.card_no?.S;
+    switch (eventName) {
+      // if the event is an INSERT, add the user_name to the transactions
+      case 'INSERT':
+        await this.addAttributeToTransactions(newUserName, newEmail, newCardNo);
+        break;
+      // if the event is a MODIFY, process the updated item
+      case 'MODIFY':
+        // if no changes detected, skip processing
+        const changedAttributes = await this.checkAttrChange(oldImage, newImage);
+        if (changedAttributes.length === 0) {
+          console.log('No changes detected in the item, skipping processing.');
+          return;
+        }
+        // else, process the updated item
+        console.log('Detected MODIFY event, processing updated item.');
+        await this.processCardMappingUpdate(
+          newUserName,
+          newEmail,
+          newCardNo,
+          oldCardNo,
+          changedAttributes,
+        );
+        break;
+      // if the event is a REMOVE, no action is needed
+      case 'REMOVE':
+        console.log('Detected REMOVE event, no action needed.');
+        break;
+      default:
+        console.log(`Unhandled event type: ${eventName}`);
+    }
+  }
 }

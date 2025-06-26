@@ -267,6 +267,21 @@ functions:
     environment:
       CREDIT_CARD_MAPPINGS_TABLE: ${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
       TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE} # Table to update
+ 
+   # Lambda for listening to DynamoDB stream events (inserts on Transactoins_table)
+  processNewTransactions:
+    handler: dist/src/handler.handleTransactionDynamoDBStream
+    events:
+      - stream:
+          type: dynamodb
+          arn: !GetAtt TransactionsTable.StreamArn
+          batchSize: 1 # Process one record at a time
+          startingPosition: LATEST # Process only new records
+          enabled: true
+    environment:
+      CREDIT_CARD_MAPPINGS_TABLE: ${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
+      TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE} # Table to update
+ 
   # lambda for processessing receipts from s3
   processReceipts:
     handler: dist/src/handler.processReceipts
