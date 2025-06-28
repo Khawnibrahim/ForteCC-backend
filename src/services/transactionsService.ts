@@ -146,13 +146,21 @@ export class TransactionsService {
   //   return await this.repository.queryItemsWithIndex(queryParams);
   // }
 
-  async fetchCardMappingByCardNo(card_no: string) {
-    const {index, column, value, table} = cardMappingByCardNoParams(card_no);
-    const queryParams = DynamoQueryWithIndexParamsString(index, column, value, table);
-    return await this.repository.queryItemsWithIndex(queryParams);
+  async manageDynamodbStream(oldImage?: any, newImage?: any, eventName?: string): Promise<void> {
+    const transactionId = newImage?.transaction_id?.S;
+    const cardno = newImage?.card_no?.S
+    console.log("cardno in manageDy:",cardno);
+    switch (eventName) {
+      // if the event is an INSERT, add the user_name to the transactions
+      case 'INSERT':
+        await this.addAttributeToTransactions(transactionId, cardno);
+        break;
+      default:
+        console.log(`Unhandled event type: ${eventName}`);
+    }
   }
 
-  async addAttributeToTransactions(transactionId: string, cardno: string): Promise<void> {
+    async addAttributeToTransactions(transactionId: string, cardno: string): Promise<void> {
     const updatePromises = [];
     const cardMapping = await this.fetchCardMappingByCardNo(cardno);
     console.log('cardMapping in addAttributeToTransactions: ', cardMapping);
@@ -175,17 +183,9 @@ export class TransactionsService {
     console.log('✅ Successfully updated transactions with user_name.');
   }
 
-  async manageDynamodbStream(oldImage?: any, newImage?: any, eventName?: string): Promise<void> {
-    const transactionId = newImage?.transaction_id?.S;
-    const cardno = newImage?.card_no?.S
-    console.log("cardno in manageDy:",cardno);
-    switch (eventName) {
-      // if the event is an INSERT, add the user_name to the transactions
-      case 'INSERT':
-        await this.addAttributeToTransactions(transactionId, cardno);
-        break;
-      default:
-        console.log(`Unhandled event type: ${eventName}`);
-    }
+  async fetchCardMappingByCardNo(card_no: string) {
+    const {index, column, value, table} = cardMappingByCardNoParams(card_no);
+    const queryParams = DynamoQueryWithIndexParamsString(index, column, value, table);
+    return await this.repository.queryItemsWithIndex(queryParams);
   }
 }
