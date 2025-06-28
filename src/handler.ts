@@ -170,6 +170,11 @@ export const scanJoinTablesHandler = async (
   }
 };
 
+/**
+ * 
+ * @param event The APIGatewayProxyEvent object containing the request data.
+ * @returns A Promise that resolves to an APIGatewayProxyResult object with the response.
+ */
 export const handleTransactionDynamoDBStream = async (event: any): Promise<void> => {
   try {
     console.log('event in handleMappingsDynamoDBStream:', event);

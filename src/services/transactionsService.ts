@@ -1,10 +1,17 @@
 import {inject, injectable} from 'tsyringe';
 import {IRepository} from '../interfaces';
 import {AttributeValue} from '@aws-sdk/client-dynamodb';
-import {DynamoQueryWithIndexParams, DynamoScanWithRangeParams, indexMap} from '../repository/params';
+import {
+  DynamoQueryWithIndexParams,
+  DynamoScanWithRangeParams,
+  indexMap,
+  TransacationsByTransactionIdParams,
+  DynamoQueryWithIndexParamsString,
+  cardMappingByCardNoParams,
+} from '../repository/params';
 import {QueryCommandInput} from '@aws-sdk/client-dynamodb';
 import {IFilterTransactionsParams} from '../interfaces';
-import { unmarshall } from '@aws-sdk/util-dynamodb';  
+import {unmarshall} from '@aws-sdk/util-dynamodb';
 
 /**
  * Service for handling file uploads to S3.
@@ -69,9 +76,10 @@ export class TransactionsService {
   /**
    * @desc Update queryParams if additional filters exist.
    * @param queryParams 
-   * @param filterExpression 
-   * @param expressionAttributeValues 
-   * @returns 
+   * @param queryParams
+   * @param filterExpression
+   * @param expressionAttributeValues
+   * @returns
    */
 
   private applyAdditionalFilters(
@@ -114,7 +122,12 @@ export class TransactionsService {
     let response: any;
     // if we are given posted_date, we need to use scan with range
     if (filterKey === 'posted_date') {
-      queryParams = DynamoScanWithRangeParams('Transactions', filterKey, filters[filterKey][0], filters[filterKey][1]);
+      queryParams = DynamoScanWithRangeParams(
+        'Transactions',
+        filterKey,
+        filters[filterKey][0],
+        filters[filterKey][1],
+      );
       this.applyAdditionalFilters(queryParams, filterExpression, expressionAttributeValues);
       response = await this.repository.scanItemsWithRange(queryParams);
     } else {
@@ -127,63 +140,50 @@ export class TransactionsService {
     return response.Items || [];
   }
 
-  async addAttributeToTransactions(userName: string, email: string, cardNo: string): Promise<void> {
-    const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
-    console.log('transactions', transactions);
+  async fetchTransactionsByTransactionId(transaction_id: string): Promise<any> {
+    const {index, column, value, table} = TransacationsByTransactionIdParams(transaction_id);
+    const queryParams = DynamoQueryWithIndexParamsString(index, column, value, table);
+    return await this.repository.queryItemsWithIndex(queryParams);
+  }
+
+  async fetchCardMappingByCardNo(card_no: string) {
+    const {index, column, value, table} = cardMappingByCardNoParams(card_no);
+    const queryParams = DynamoQueryWithIndexParamsString(index, column, value, table);
+    return await this.repository.queryItemsWithIndex(queryParams);
+  }
+
+  async addAttributeToTransactions(transaction_id: string): Promise<void> {
+    const transaction = await this.fetchTransactionsByTransactionId(transaction_id);
+    console.log('transactions in addAttributeToTransaction:', transaction);
     const updatePromises = [];
-    
-    for (const transaction of transactions.Items) {
-      const transactionId = transaction.transaction_id.S;
-      const updatesData: Record<string, AttributeValue> = {};
-      
-      if (userName) {
-        updatesData.user_name = {S: userName};
-      }
-      if (email) {
-        updatesData.email = {S: email};
-      }
-      
-      console.log('updatesData', updatesData);
-      updatePromises.push(
-        this.repository.patchItem('Transactions', 'transaction_id', transactionId, updatesData),
-      );
+    const transactionId = transaction.Items[0].transaction_id.S;
+    const cardMapping = await this.fetchCardMappingByCardNo(transaction.Items[0].card_no.S);
+    console.log('cardMapping in addAttributeToTransactions: ', cardMapping);
+    const userName = cardMapping.Items[0].user_name?.S;
+    const email = cardMapping.Items[0].email?.S;
+    const updatesData: Record<string, AttributeValue> = {};
+
+    if (userName) {
+      updatesData.user_name = {S: userName};
     }
-    
+    if (email) {
+      updatesData.email = {S: email};
+    }
+
+    console.log('updatesData', updatesData);
+    updatePromises.push(
+      this.repository.patchItem('Transactions', 'transaction_id', transactionId, updatesData),
+    );
     await Promise.all(updatePromises);
     console.log('✅ Successfully updated transactions with user_name.');
   }
 
-   async manageDynamodbStream(oldImage?: any, newImage?: any, eventName?: string): Promise<void> {
-    const newUserName = newImage.user_name?.S;
-    const newEmail = newImage.email?.S;
-    const newCardNo = newImage?.card_no?.S;
-    const oldCardNo = oldImage?.card_no?.S;
+  async manageDynamodbStream(oldImage?: any, newImage?: any, eventName?: string): Promise<void> {
+    const transactionId = newImage?.transaction_id?.S;
     switch (eventName) {
       // if the event is an INSERT, add the user_name to the transactions
       case 'INSERT':
-        await this.addAttributeToTransactions(newUserName, newEmail, newCardNo);
-        break;
-      // if the event is a MODIFY, process the updated item
-      case 'MODIFY':
-        // if no changes detected, skip processing
-        const changedAttributes = await this.checkAttrChange(oldImage, newImage);
-        if (changedAttributes.length === 0) {
-          console.log('No changes detected in the item, skipping processing.');
-          return;
-        }
-        // else, process the updated item
-        console.log('Detected MODIFY event, processing updated item.');
-        await this.processCardMappingUpdate(
-          newUserName,
-          newEmail,
-          newCardNo,
-          oldCardNo,
-          changedAttributes,
-        );
-        break;
-      // if the event is a REMOVE, no action is needed
-      case 'REMOVE':
-        console.log('Detected REMOVE event, no action needed.');
+        await this.addAttributeToTransactions(transactionId);
         break;
       default:
         console.log(`Unhandled event type: ${eventName}`);

@@ -381,11 +381,25 @@ export const cardMappingParams = (value: string, index: string, column: string, 
   table: table,
 });
 
+export const cardMappingByCardNoParams = (value: string) => ({
+  index: 'CardNoIndex', // Assuming you have an index based on 'credit_card_no'
+  column: 'card_no',
+  value: value,
+  table: 'Credit_Card_Mappings',
+});
+
 export const TransacationsByCardNoParams = (value: string) => ({
   index: 'CardNoIndex', // Assuming you have an index based on 'credit_card_no'
   column: 'card_no',
   value: value,
   // projectionExpression: 'card_no', // Adjust based on what you need from the second table
+  table: 'Transactions',
+});
+
+export const TransacationsByTransactionIdParams = (value: string) => ({
+  index: undefined,
+  column: 'transaction_id',
+  value: value,
   table: 'Transactions',
 });
 
