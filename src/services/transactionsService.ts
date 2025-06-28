@@ -163,6 +163,10 @@ export class TransactionsService {
     async addAttributeToTransactions(transactionId: string, cardno: string): Promise<void> {
     const updatePromises = [];
     const cardMapping = await this.fetchCardMappingByCardNo(cardno);
+    if (!cardMapping.Items || cardMapping.Items.length === 0) {
+      console.warn(`⚠️ No card mapping found for card number: ${cardno}`);
+      return; // Exit early
+    }
     console.log('cardMapping in addAttributeToTransactions: ', cardMapping);
     const userName = cardMapping.Items[0].user_name?.S;
     const email = cardMapping.Items[0].email?.S;
