@@ -140,11 +140,11 @@ export class TransactionsService {
     return response.Items || [];
   }
 
-  async fetchTransactionsByTransactionId(transaction_id: string): Promise<any> {
-    const {index, column, value, table} = TransacationsByTransactionIdParams(transaction_id);
-    const queryParams = DynamoQueryWithIndexParamsString(index, column, value, table);
-    return await this.repository.queryItemsWithIndex(queryParams);
-  }
+  // async fetchTransactionsByTransactionId(transaction_id: string): Promise<any> {
+  //   const {index, column, value, table} = TransacationsByTransactionIdParams(transaction_id);
+  //   const queryParams = DynamoQueryWithIndexParamsString(index, column, value, table);
+  //   return await this.repository.queryItemsWithIndex(queryParams);
+  // }
 
   async fetchCardMappingByCardNo(card_no: string) {
     const {index, column, value, table} = cardMappingByCardNoParams(card_no);
@@ -152,12 +152,9 @@ export class TransactionsService {
     return await this.repository.queryItemsWithIndex(queryParams);
   }
 
-  async addAttributeToTransactions(transaction_id: string): Promise<void> {
-    const transaction = await this.fetchTransactionsByTransactionId(transaction_id);
-    console.log('transactions in addAttributeToTransaction:', transaction);
+  async addAttributeToTransactions(transactionId: string, cardno: string): Promise<void> {
     const updatePromises = [];
-    const transactionId = transaction.Items[0].transaction_id.S;
-    const cardMapping = await this.fetchCardMappingByCardNo(transaction.Items[0].card_no.S);
+    const cardMapping = await this.fetchCardMappingByCardNo(cardno);
     console.log('cardMapping in addAttributeToTransactions: ', cardMapping);
     const userName = cardMapping.Items[0].user_name?.S;
     const email = cardMapping.Items[0].email?.S;
@@ -180,10 +177,12 @@ export class TransactionsService {
 
   async manageDynamodbStream(oldImage?: any, newImage?: any, eventName?: string): Promise<void> {
     const transactionId = newImage?.transaction_id?.S;
+    const cardno = newImage?.card_no?.S
+    console.log("cardno in manageDy:",cardno);
     switch (eventName) {
       // if the event is an INSERT, add the user_name to the transactions
       case 'INSERT':
-        await this.addAttributeToTransactions(transactionId);
+        await this.addAttributeToTransactions(transactionId, cardno);
         break;
       default:
         console.log(`Unhandled event type: ${eventName}`);

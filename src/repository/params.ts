@@ -396,12 +396,12 @@ export const TransacationsByCardNoParams = (value: string) => ({
   table: 'Transactions',
 });
 
-export const TransacationsByTransactionIdParams = (value: string) => ({
-  index: undefined,
-  column: 'transaction_id',
-  value: value,
-  table: 'Transactions',
-});
+// export const TransacationsByTransactionIdParams = (value: string) => ({
+//   index: undefined,
+//   column: 'transaction_id',
+//   value: value,
+//   table: 'Transactions',
+// });
 
 export const transactionsByCardNo = (value: string) => ({
   index: 'CardNoIndex', // Assuming you have an index based on 'credit_card_no'
