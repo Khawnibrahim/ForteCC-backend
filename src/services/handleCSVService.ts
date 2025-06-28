@@ -65,12 +65,14 @@ export class HandleCSVService implements IHandleCSVService {
       const amount = debit - credit;
       const transactionDateISO = this.parseDateToISO(row[keys[0]] || '');
       const postedDateISO = this.parseDateToISO(row[keys[1]] || '');
+      let rawCardNo = row[keys[2]] || '0';
+      rawCardNo = rawCardNo.padStart(4, '0');
       
       return {
         transaction_id: {S: uuidv4()},
         transaction_date: {S: transactionDateISO || '0'},
         posted_date: {S: postedDateISO || '0'},
-        card_no: {S: row[keys[2]] || '0'},
+        card_no: {S: rawCardNo},        
         description: {S: row[keys[3]] || '0'},
         category: {S: row[keys[4]] || '0'},
         debit: {N: debit.toString()},
