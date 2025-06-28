@@ -5,7 +5,7 @@ import {
   DynamoQueryWithIndexParams,
   DynamoScanWithRangeParams,
   indexMap,
-  TransacationsByTransactionIdParams,
+  // TransacationsByTransactionIdParams,
   DynamoQueryWithIndexParamsString,
   cardMappingByCardNoParams,
 } from '../repository/params';
