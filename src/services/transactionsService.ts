@@ -4,6 +4,7 @@ import {AttributeValue} from '@aws-sdk/client-dynamodb';
 import {DynamoQueryWithIndexParams, DynamoScanWithRangeParams, indexMap} from '../repository/params';
 import {QueryCommandInput} from '@aws-sdk/client-dynamodb';
 import {IFilterTransactionsParams} from '../interfaces';
+import { unmarshall } from '@aws-sdk/util-dynamodb';  
 
 /**
  * Service for handling file uploads to S3.
@@ -29,7 +30,39 @@ export class TransactionsService {
     );
   }
 
-  private buildFilterExpressions({
+async patchBulkIsReviewed(item: any) {
+  if (!item.isReviewed) {
+    throw new Error('Item is not present');
+  }
+  const transactionIds: string[] = item.transactionId;
+  const updates: Record<string, AttributeValue> = {
+    isReviewed: { N: item.isReviewed }
+  };
+  const failedIds: string[] = [];
+  for (const transactionId of transactionIds) {
+    try {
+      await this.repository.patchItem(
+        'Transactions',
+        'transaction_id',
+        transactionId,
+        updates,
+      );
+    } catch (error) {
+      failedIds.push(transactionId);
+    }
+  }
+  if (failedIds.length === 0) {
+    return { success: true, message: 'All transactions updated successfully.' };
+  } else {
+    return {
+      success: false,
+      message: 'Some transactions failed to update.',
+      failedTransactionIds: failedIds,
+    };
+  }
+}
+
+private buildFilterExpressions({
     filterKey,
     isReviewed,
     isReceiptUploaded,
@@ -122,6 +155,7 @@ export class TransactionsService {
       this.applyAdditionalFilters(queryParams, filterExpression, expressionAttributeValues);
       response = await this.repository.queryItemsWithIndex(queryParams);
     }
+    response.Items = response.Items?.map((item: any) => unmarshall(item));
     return response.Items || [];
   }
 }
