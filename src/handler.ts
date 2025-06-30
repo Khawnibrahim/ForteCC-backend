@@ -274,22 +274,21 @@ export const isReviewedHandler = async (
   }
 };
 
-export const isReviewedBatchHandler = async (
-  event: APIGatewayProxyEvent,
-): Promise<APIGatewayProxyResult> => {
+export const isReviewedBatchHandler = async (event: any) => {
   try {
     console.log('event in isReviewedBatchHandler:', event);
     // await jwtAuthMiddleware(event);
-    const body = JSON.parse(event.body); // body has transactionIds and isReviewed status
-    let patchItem:string[]= [];
-    for (const transactionIdValue of body.transactionId) {
-     patchItem.push(await transactionsService.patchIsReviewed(transactionIdValue,body));
-    }
-    console.log("patchItem:",patchItem);
-    return createSuccessResponse(200, patchItem);
-  } catch (err) {
-    console.error(`Error processing handleCreditCardMappings`);
-    return createErrorResponse(500, err.message);
+    const body = JSON.parse(event.body); // contains transactionIds and isReviewed status
+    const response = await transactionsService.patchBulkIsReviewed(body);
+    // Determine response code
+    const statusCode = response.success ? 200 : 207; // 207 = Multi-Status (for partial success)
+    return createSuccessResponse(statusCode, response);
+  } catch (error) {
+    console.error('Error in isReviewedBatchHandler:', error);
+    return {
+      statusCode: 500,
+      body: JSON.stringify({ message: 'Internal server error', error: error.message }),
+    };
   }
 };
 

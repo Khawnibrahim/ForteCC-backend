@@ -191,9 +191,11 @@ export interface ISESCommandFactory {
   /**
    * Creates a new SendEmailCommand instance with hardcoded parameters.
    *
+   * @param {string} email - The recipient's email address
+   * @param {number} count - The number of transactions requiring receipt upload
    * @returns {SendEmailCommand} A new SendEmailCommand instance.
    */
-  create(email): SendEmailCommand;
+  create(email: string, count: number): SendEmailCommand;
 }
 
 /**
