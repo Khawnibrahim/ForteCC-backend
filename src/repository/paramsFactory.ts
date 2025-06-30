@@ -163,11 +163,12 @@ export class SESCommandFactory {
   /**
    * Creates a new SendEmailCommand instance with the hardcoded parameters.
    *
+   * @param {string} email - The recipient's email address
+   * @param {number} count - The number of transactions requiring receipt upload
    * @returns {SendEmailCommand} A new SendEmailCommand instance.
    */
-  create(email: string): SendEmailCommand {
-    // Use the hardcoded SES parameters from SESParams function
-    const params: SendEmailCommandInput = SESParams(email); // No need to pass any arguments since they're hardcoded
-    return new SendEmailCommand(params); // Return a new SendEmailCommand instance
+  create(email: string, count: number): SendEmailCommand {
+    const params: SendEmailCommandInput = SESParams(email, count);
+    return new SendEmailCommand(params);
   }
 }
