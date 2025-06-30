@@ -170,6 +170,28 @@ export const scanJoinTablesHandler = async (
   }
 };
 
+/**
+ * 
+ * @param event The APIGatewayProxyEvent object containing the request data.
+ * @returns A Promise that resolves to an APIGatewayProxyResult object with the response.
+ */
+export const handleTransactionDynamoDBStream = async (event: any): Promise<void> => {
+  try {
+    console.log('event in handleMappingsDynamoDBStream:', event);
+    const record = event.Records[0];
+    if (!record) {
+      console.error('No DynamoDB record found');
+    }
+    console.log('record', event.Records[0]);
+    await transactionsService.manageDynamodbStream(
+      record.dynamodb.OldImage,
+      record.dynamodb.NewImage,
+      record.eventName,
+    );
+  } catch (err) {
+    console.error('Error processing DynamoDB Stream:', err.message);
+  }
+};
 
 export const handleMappingsDynamoDBStream = async (event: any): Promise<void> => {
   try {

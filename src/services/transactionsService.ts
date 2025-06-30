@@ -1,10 +1,17 @@
 import {inject, injectable} from 'tsyringe';
 import {IRepository} from '../interfaces';
 import {AttributeValue} from '@aws-sdk/client-dynamodb';
-import {DynamoQueryWithIndexParams, DynamoScanWithRangeParams, indexMap} from '../repository/params';
+import {
+  DynamoQueryWithIndexParams,
+  DynamoScanWithRangeParams,
+  indexMap,
+  // TransacationsByTransactionIdParams,
+  DynamoQueryWithIndexParamsString,
+  cardMappingByCardNoParams,
+} from '../repository/params';
 import {QueryCommandInput} from '@aws-sdk/client-dynamodb';
 import {IFilterTransactionsParams} from '../interfaces';
-import { unmarshall } from '@aws-sdk/util-dynamodb';  
+import {unmarshall} from '@aws-sdk/util-dynamodb';
 
 /**
  * Service for handling file uploads to S3.
@@ -101,9 +108,10 @@ private buildFilterExpressions({
   /**
    * @desc Update queryParams if additional filters exist.
    * @param queryParams 
-   * @param filterExpression 
-   * @param expressionAttributeValues 
-   * @returns 
+   * @param queryParams
+   * @param filterExpression
+   * @param expressionAttributeValues
+   * @returns
    */
 
   private applyAdditionalFilters(
@@ -146,7 +154,12 @@ private buildFilterExpressions({
     let response: any;
     // if we are given posted_date, we need to use scan with range
     if (filterKey === 'posted_date') {
-      queryParams = DynamoScanWithRangeParams('Transactions', filterKey, filters[filterKey][0], filters[filterKey][1]);
+      queryParams = DynamoScanWithRangeParams(
+        'Transactions',
+        filterKey,
+        filters[filterKey][0],
+        filters[filterKey][1],
+      );
       this.applyAdditionalFilters(queryParams, filterExpression, expressionAttributeValues);
       response = await this.repository.scanItemsWithRange(queryParams);
     } else {
@@ -157,5 +170,58 @@ private buildFilterExpressions({
     }
     response.Items = response.Items?.map((item: any) => unmarshall(item));
     return response.Items || [];
+  }
+
+  // async fetchTransactionsByTransactionId(transaction_id: string): Promise<any> {
+  //   const {index, column, value, table} = TransacationsByTransactionIdParams(transaction_id);
+  //   const queryParams = DynamoQueryWithIndexParamsString(index, column, value, table);
+  //   return await this.repository.queryItemsWithIndex(queryParams);
+  // }
+
+  async manageDynamodbStream(oldImage?: any, newImage?: any, eventName?: string): Promise<void> {
+    const transactionId = newImage?.transaction_id?.S;
+    const cardno = newImage?.card_no?.S
+    console.log("cardno in manageDy:",cardno);
+    switch (eventName) {
+      // if the event is an INSERT, add the user_name to the transactions
+      case 'INSERT':
+        await this.addAttributeToTransactions(transactionId, cardno);
+        break;
+      default:
+        console.log(`Unhandled event type: ${eventName}`);
+    }
+  }
+
+    async addAttributeToTransactions(transactionId: string, cardno: string): Promise<void> {
+    const updatePromises = [];
+    const cardMapping = await this.fetchCardMappingByCardNo(cardno);
+    if (!cardMapping.Items || cardMapping.Items.length === 0) {
+      console.warn(`⚠️ No card mapping found for card number: ${cardno}`);
+      return; // Exit early
+    }
+    console.log('cardMapping in addAttributeToTransactions: ', cardMapping);
+    const userName = cardMapping.Items[0].user_name?.S;
+    const email = cardMapping.Items[0].email?.S;
+    const updatesData: Record<string, AttributeValue> = {};
+
+    if (userName) {
+      updatesData.user_name = {S: userName};
+    }
+    if (email) {
+      updatesData.email = {S: email};
+    }
+
+    console.log('updatesData', updatesData);
+    updatePromises.push(
+      this.repository.patchItem('Transactions', 'transaction_id', transactionId, updatesData),
+    );
+    await Promise.all(updatePromises);
+    console.log('✅ Successfully updated transactions with user_name.');
+  }
+
+  async fetchCardMappingByCardNo(card_no: string) {
+    const {index, column, value, table} = cardMappingByCardNoParams(card_no);
+    const queryParams = DynamoQueryWithIndexParamsString(index, column, value, table);
+    return await this.repository.queryItemsWithIndex(queryParams);
   }
 }
