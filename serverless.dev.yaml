@@ -416,6 +416,20 @@ functions:
               - Content-Type
             allowCredentials: false
 
+  patchIsReviewedBatch:
+    handler: dist/src/handler.isReviewedBatchHandler
+    events:
+      - http:
+          path: /transaction/isReviewedBatch
+          method: patch
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
   patchTransactions:
     handler: dist/src/handler.patchTransactionsHandler
     events:
