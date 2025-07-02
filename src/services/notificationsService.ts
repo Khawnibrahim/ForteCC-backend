@@ -58,18 +58,18 @@ export class NotificationsService implements INotificationsService {
     console.log(creditCardNos); // list of all the credit cards from transactions table with no receipts.
     // Extract credit card numbers from creditCardNos array
 
-    const cardCountMap: Record<string,number> = {}
-    for (const card of creditCardNos){
+    const cardCountMap: Record<string, number> = {};
+    for (const card of creditCardNos) {
       cardCountMap[card] = (cardCountMap[card] || 0) + 1;
     }
 
     const filteredRecords = scanResults
-    .filter(item => cardCountMap[item.card_no])
-    .map(item => ({
-      ...item,
-      usageCount: cardCountMap[item.card_no],  // add how many times it was found
-    }));
-  return filteredRecords;
+      .filter((item) => cardCountMap[item.card_no])
+      .map((item) => ({
+        ...item,
+        usageCount: cardCountMap[item.card_no], // add how many times it was found
+      }));
+    return filteredRecords;
   }
 
   /**
@@ -88,21 +88,15 @@ export class NotificationsService implements INotificationsService {
     const allRecords = await this.getAllRecords(); // Fetch all records from the table ccmapping
     console.log('allRecords:', allRecords);
 
-    // Filter records containing credit_no from transactions
+    // Filter records containing credit_no and their details in mapping from transactions
     const filteredRecords = this.filterRecordsByCreditNos(allRecords, creditCardNos);
     console.log('filteredRecords:', filteredRecords);
 
     // Count transactions per email
-    const emailTransactionCounts = new Map<string, number>();
-    filteredRecords.forEach(record => {
-      const email = record.email;
-      const count = emailTransactionCounts.get(email) || 0;
-      emailTransactionCounts.set(email, count + 1);
-    });
-
-    // Convert Map to array of [email, count] pairs
-    const emailCounts = Array.from(emailTransactionCounts.entries());
-    
+    const emailCounts: [string, number][] = filteredRecords.map((record) => [
+      record.email,
+      record.usageCount || 0,
+    ]);
     // Send one email with all the information
     await this.sendEmail(emailCounts);
   }
