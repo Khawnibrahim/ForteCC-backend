@@ -476,6 +476,15 @@ functions:
               - Authorization
               - Content-Type
             allowCredentials: false
+custom:
+  customDomain:
+    domainName: api.receipt.appdev.fortecc.com
+    basePath: ''
+    stage: ${opt:stage, 'dev'}
+    createRoute53Record: true
+    certificateName: 'api.receipt.appdev.fortecc.com'
+    endpointType: 'regional'
 
 plugins:
   - serverless-offline
+  - serverless-domain-manager
