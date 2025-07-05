@@ -65,13 +65,13 @@ export class ReceiptsService {
       // If item is an object, check for cost_
       updates.cost_code = {S: item.cost_code};
       updates.job_no = {S: item.job_no};
-      updates.isReceiptUploaded = {N: '1'}; // Only set this if both cost_code and job_no are present
+      updates.isReceiptUploaded = {N: item.isReceiptUploaded || '0'}; // Only set this if both cost_code and job_no are present
       // Optional fields are updated independently
       updates.category = {S: item.category || 'N/A'};
       updates.site = {S: item.site || 'N/A'};
       updates.gl_account = {S: item.gl_account || 'N/A'};
       updates.comment = {S: item.comment || 'N/A'};
-
+      updates.isFormSubmitted = {N: item.isFormSubmitted || '0'};
       console.log('category', updates.category);
       console.log('site', updates.site);
       console.log('gl_account', updates.gl_account);
