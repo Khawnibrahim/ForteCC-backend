@@ -136,6 +136,7 @@ export class Repository {
   ): Promise<UpdateItemCommandOutput> {
     try {
       // Generate DynamoDB UpdateItemCommandInput parameters for patching
+      console.log('Updates', updates);
       const params = DynamoPatchParams(tableName, idType, id, updates);
       console.log('params', params);
       if (Object.keys(updates).length === 0) {
