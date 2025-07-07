@@ -79,6 +79,7 @@ export class HandleCSVService implements IHandleCSVService {
         credit: {N: credit.toString()},
         amount: {N: amount.toString()}, // Calculated amount field
         isReceiptUploaded: {N: '0'},
+        isFormSubmitted: {N: '0'},
         isReviewed: {N: '0'},
       };
     });
