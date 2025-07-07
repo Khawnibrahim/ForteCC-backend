@@ -202,6 +202,7 @@ private buildFilterExpressions({
     console.log('cardMapping in addAttributeToTransactions: ', cardMapping);
     const userName = cardMapping.Items[0].user_name?.S;
     const email = cardMapping.Items[0].email?.S;
+    const company = cardMapping.Items[0].company?.S;
     const updatesData: Record<string, AttributeValue> = {};
 
     if (userName) {
@@ -209,6 +210,9 @@ private buildFilterExpressions({
     }
     if (email) {
       updatesData.email = {S: email};
+    }
+    if (company) {
+      updatesData.company = {S: company};
     }
 
     console.log('updatesData', updatesData);
