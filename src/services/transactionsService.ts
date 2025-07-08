@@ -37,50 +37,57 @@ export class TransactionsService {
     );
   }
 
-async patchBulkIsReviewed(item: any) {
-  if (!item.isReviewed) {
-    throw new Error('Item is not present');
-  }
-  const transactionIds: string[] = item.transactionId;
-  const updates: Record<string, AttributeValue> = {
-    isReviewed: { N: item.isReviewed }
-  };
-  const failedIds: string[] = [];
-  for (const transactionId of transactionIds) {
-    try {
-      await this.repository.patchItem(
-        'Transactions',
-        'transaction_id',
-        transactionId,
-        updates,
-      );
-    } catch (error) {
-      failedIds.push(transactionId);
+  async patchBulkIsReviewed(item: any) {
+    if (!item.isReviewed) {
+      throw new Error('Item is not present');
+    }
+    const transactionIds: string[] = item.transactionId;
+    const updates: Record<string, AttributeValue> = {
+      isReviewed: {N: item.isReviewed},
+    };
+    const failedIds: string[] = [];
+    for (const transactionId of transactionIds) {
+      try {
+        await this.repository.patchItem('Transactions', 'transaction_id', transactionId, updates);
+      } catch (error) {
+        failedIds.push(transactionId);
+      }
+    }
+    if (failedIds.length === 0) {
+      return {success: true, message: 'All transactions updated successfully.'};
+    } else {
+      return {
+        success: false,
+        message: 'Some transactions failed to update.',
+        failedTransactionIds: failedIds,
+      };
     }
   }
-  if (failedIds.length === 0) {
-    return { success: true, message: 'All transactions updated successfully.' };
-  } else {
-    return {
-      success: false,
-      message: 'Some transactions failed to update.',
-      failedTransactionIds: failedIds,
-    };
-  }
-}
 
-private buildFilterExpressions({
+  private buildFilterExpressions({
     filterKey,
     isReviewed,
     isReceiptUploaded,
     site,
     isFormSubmitted,
+    user_name,
+    card_no,
+    email,
+    job_no,
+    cost_code,
+    gl_account,
   }: {
     filterKey?: string;
     isReviewed?: number;
     isReceiptUploaded?: number;
     site?: string;
     isFormSubmitted?: number;
+    user_name?: string;
+    card_no?: string;
+    email?: string;
+    job_no?: string;
+    cost_code?: string;
+    gl_account?: string;
   }) {
     const filterExpressions: string[] = [];
     const expressionAttributeValues: Record<string, any> = {};
@@ -103,7 +110,31 @@ private buildFilterExpressions({
       filterExpressions.push('isFormSubmitted = :isFormSubmitted');
       expressionAttributeValues[':isFormSubmitted'] = {N: isFormSubmitted.toString()};
     }
-
+    if (filterKey !== 'user_name' && user_name !== undefined) {
+      filterExpressions.push('user_name = :user_name');
+      expressionAttributeValues[':user_name'] = {S: user_name.toString()};
+    }
+    if (filterKey !== 'card_no' && card_no !== undefined) {
+      filterExpressions.push('card_no = :card_no');
+      expressionAttributeValues[':card_no'] = {S: card_no.toString()};
+    }
+    if (filterKey !== 'email' && email !== undefined) {
+      filterExpressions.push('email = :email');
+      expressionAttributeValues[':email'] = {S: email.toString()};
+    }
+    if (filterKey !== 'job_no' && job_no !== undefined) {
+      filterExpressions.push('job_no = :job_no');
+      expressionAttributeValues[':job_no'] = {S: job_no.toString()};
+    }
+    if (filterKey !== 'cost_code' && cost_code !== undefined) {
+      filterExpressions.push('cost_code = :cost_code');
+      expressionAttributeValues[':cost_code'] = {S: cost_code.toString()};
+    }
+    if (filterKey !== 'gl_account' && gl_account !== undefined) {
+      filterExpressions.push('gl_account = :gl_account');
+      expressionAttributeValues[':gl_account'] = {S: gl_account.toString()};
+    }
+   
     return {
       filterExpression: filterExpressions.length ? filterExpressions.join(' AND ') : undefined,
       expressionAttributeValues,
@@ -112,7 +143,7 @@ private buildFilterExpressions({
 
   /**
    * @desc Update queryParams if additional filters exist.
-   * @param queryParams 
+   * @param queryParams
    * @param queryParams
    * @param filterExpression
    * @param expressionAttributeValues
@@ -137,7 +168,7 @@ private buildFilterExpressions({
   }
 
   async filterTransactions(filters: IFilterTransactionsParams) {
-    const {isReviewed, isReceiptUploaded, site, isFormSubmitted} = filters;
+    const {isReviewed, isReceiptUploaded, site, isFormSubmitted, card_no, user_name, email, job_no, cost_code, gl_account} = filters;
     // convert isReviewd and isReceiptUploaded to numbers if they are defined
     filters.isReviewed = isReviewed ? Number(isReviewed) : undefined;
     filters.isReceiptUploaded = isReceiptUploaded ? Number(isReceiptUploaded) : undefined;
@@ -156,7 +187,18 @@ private buildFilterExpressions({
       isReceiptUploaded,
       site,
       isFormSubmitted,
+      card_no,
+      user_name,
+      email,
+      job_no,
+      cost_code,
+      gl_account,
     });
+
+    console.log('filterExpression', filterExpression);
+    console.log('expressionAttributeValues', expressionAttributeValues);
+
+
     let queryParams: any;
     let response: any;
     // if we are given posted_date, we need to use scan with range
@@ -168,6 +210,7 @@ private buildFilterExpressions({
         filters[filterKey][1],
       );
       this.applyAdditionalFilters(queryParams, filterExpression, expressionAttributeValues);
+      console.log('queryParams', queryParams);
       response = await this.repository.scanItemsWithRange(queryParams);
     } else {
       // if we are given any other filter, we need to use query with index
@@ -176,6 +219,7 @@ private buildFilterExpressions({
       response = await this.repository.queryItemsWithIndex(queryParams);
     }
     response.Items = response.Items?.map((item: any) => unmarshall(item));
+    console.log('response:', response);
     return response.Items || [];
   }
 
@@ -187,8 +231,8 @@ private buildFilterExpressions({
 
   async manageDynamodbStream(oldImage?: any, newImage?: any, eventName?: string): Promise<void> {
     const transactionId = newImage?.transaction_id?.S;
-    const cardno = newImage?.card_no?.S
-    console.log("cardno in manageDy:",cardno);
+    const cardno = newImage?.card_no?.S;
+    console.log('cardno in manageDy:', cardno);
     switch (eventName) {
       // if the event is an INSERT, add the user_name to the transactions
       case 'INSERT':
@@ -199,7 +243,7 @@ private buildFilterExpressions({
     }
   }
 
-    async addAttributeToTransactions(transactionId: string, cardno: string): Promise<void> {
+  async addAttributeToTransactions(transactionId: string, cardno: string): Promise<void> {
     const updatePromises = [];
     const cardMapping = await this.fetchCardMappingByCardNo(cardno);
     if (!cardMapping.Items || cardMapping.Items.length === 0) {

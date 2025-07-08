@@ -24,13 +24,13 @@ import {marshall} from '@aws-sdk/util-dynamodb';
  */
 
 export const indexMap = {
+  posted_date: 'PostedDateIndex',
   card_no: 'CardNoIndex',
   user_name: 'UserNameIndex',
   email: 'UserEmailIndex',
   job_no: 'JobNoIndex',
   cost_code: 'CostCodeIndex',
   gl_account: 'GLAccountIndex',
-  posted_date: 'PostedDateIndex',
   isReviewed: 'ReviewStatusIndex',
   isReceiptUploaded: 'ReceiptStatusIndex',
   isFormSubmitted: 'IsFormSubmittedIndex',
