@@ -443,4 +443,5 @@ export interface IFilterTransactionsParams {
   site?: string;
   isReviewed?: number;
   isReceiptUploaded?: number;
+  isFormSubmitted?: number;
 }

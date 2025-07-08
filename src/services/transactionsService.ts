@@ -73,12 +73,14 @@ private buildFilterExpressions({
     filterKey,
     isReviewed,
     isReceiptUploaded,
-    site
+    site,
+    isFormSubmitted,
   }: {
     filterKey?: string;
     isReviewed?: number;
     isReceiptUploaded?: number;
     site?: string;
+    isFormSubmitted?: number;
   }) {
     const filterExpressions: string[] = [];
     const expressionAttributeValues: Record<string, any> = {};
@@ -97,7 +99,10 @@ private buildFilterExpressions({
       filterExpressions.push('site = :site');
       expressionAttributeValues[':site'] = {S: site.toString()};
     }
-
+    if (filterKey !== 'isFormSubmitted' && isFormSubmitted !== undefined) {
+      filterExpressions.push('isFormSubmitted = :isFormSubmitted');
+      expressionAttributeValues[':isFormSubmitted'] = {N: isFormSubmitted.toString()};
+    }
 
     return {
       filterExpression: filterExpressions.length ? filterExpressions.join(' AND ') : undefined,
@@ -132,11 +137,12 @@ private buildFilterExpressions({
   }
 
   async filterTransactions(filters: IFilterTransactionsParams) {
-    const {isReviewed, isReceiptUploaded, site} = filters;
+    const {isReviewed, isReceiptUploaded, site, isFormSubmitted} = filters;
     // convert isReviewd and isReceiptUploaded to numbers if they are defined
     filters.isReviewed = isReviewed ? Number(isReviewed) : undefined;
     filters.isReceiptUploaded = isReceiptUploaded ? Number(isReceiptUploaded) : undefined;
     filters.site = site ? String(site) : undefined;
+    filters.isFormSubmitted = filters.isFormSubmitted ? Number(filters.isFormSubmitted) : undefined;
     // Determine the primary filter (first non-undefined key from the prioritized list)
     const filterKey = Object.keys(indexMap).find(
       (key) => filters[key as keyof typeof filters] !== undefined,
@@ -148,7 +154,8 @@ private buildFilterExpressions({
       filterKey,
       isReviewed,
       isReceiptUploaded,
-      site
+      site,
+      isFormSubmitted,
     });
     let queryParams: any;
     let response: any;
