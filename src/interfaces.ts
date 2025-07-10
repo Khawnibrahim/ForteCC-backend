@@ -291,18 +291,20 @@ export interface ICardMappingService {
    * @returns A Promise that resolves when the processing is complete.
    */
   patchCardMappingTable(mappingId: any, item: any): Promise<UpdateItemCommandOutput>;
-  addAttributeToTransactions(userName: string, email: string, cardNo: string): Promise<any>;
+  addAttributeToTransactions(userName: string, email: string, cardNo: string, company: string): Promise<any>;
   processCardMappingUpdate(
     newUserName: string,
     newEmail: string,
     newCardNo: string,
     oldCardNo: string,
     changedAttributes: string[],
+    newCompany: string
   ): Promise<any>;
   updateTransactionsWithUserNameEmail(
     cardNo: string,
     userName: string,
     email: string,
+    company: string
   ): Promise<void>;
   removeUserNameFromCard(cardNo: string): Promise<void>;
   manageDynamodbStream(oldImage: any, newImage: any, record: any): Promise<void>;

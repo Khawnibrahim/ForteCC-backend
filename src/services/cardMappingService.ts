@@ -37,7 +37,7 @@ export class CardMappingService {
     return await this.repository.queryItemsWithIndex(queryParams);
   }
 
-  async addAttributeToTransactions(userName: string, email: string, cardNo: string): Promise<void> {
+  async addAttributeToTransactions(userName: string, email: string, cardNo: string, company: string): Promise<void> {
     const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
     console.log('transactions', transactions);
     const updatePromises = [];
@@ -50,6 +50,9 @@ export class CardMappingService {
       }
       if (email) {
         updatesData.email = {S: email};
+      }
+      if (company) {
+        updatesData.company = {S: company};
       }
       console.log('updatesData', updatesData);
       updatePromises.push(
@@ -71,11 +74,12 @@ export class CardMappingService {
     const newUserName = newImage.user_name?.S;
     const newEmail = newImage.email?.S;
     const newCardNo = newImage?.card_no?.S;
+    const newCompany = newImage?.company?.S;
     const oldCardNo = oldImage?.card_no?.S;
     switch (eventName) {
       // if the event is an INSERT, add the user_name to the transactions
       case 'INSERT':
-        await this.addAttributeToTransactions(newUserName, newEmail, newCardNo);
+        await this.addAttributeToTransactions(newUserName, newEmail, newCardNo, newCompany);
         break;
       // if the event is a MODIFY, process the updated item
       case 'MODIFY':
@@ -93,6 +97,7 @@ export class CardMappingService {
           newCardNo,
           oldCardNo,
           changedAttributes,
+          newCompany
         );
         break;
       // if the event is a REMOVE, no action is needed
@@ -108,10 +113,11 @@ export class CardMappingService {
     cardNo: string,
     userName: string,
     email: string,
+    company: string,
   ): Promise<void> {
-    if (!cardNo || !userName || !email) return;
+    if (!cardNo || !userName || !email || !company) return;
     console.log(
-      `🚀 Updating transactions for card_no: ${cardNo} with user_name: ${userName} and email : ${email}`,
+      `🚀 Updating transactions for card_no: ${cardNo} with user_name: ${userName} and email : ${email} and company: ${company}`,
     );
 
     const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
@@ -125,6 +131,10 @@ export class CardMappingService {
       if (email) {
         updateData['email'] = {S: email};
       }
+      if (company) {
+        updateData['company'] = {S: company};
+      }
+      console.log('updateData', updateData);
       return this.repository.patchItem('Transactions', 'transaction_id', transactionId, updateData);
     });
 
@@ -149,20 +159,25 @@ export class CardMappingService {
     newCardNo: string,
     oldCardNo: string,
     changedAttributes: string[],
+    newCompany: string,
   ): Promise<void> {
     // if card_no is updated that means we need to remove the username from the old card_no and add it to the new card_no
     // if both card_no and username are updated then also we have to remove the username from the old card_no and add the new username to the new card_no
     // if only username is updated then we only need to update the username with the same cardNo
     if (changedAttributes.includes('card_no')) {
       await this.removeUserNameFromCard(oldCardNo);
-      await this.updateTransactionsWithUserNameEmail(newCardNo, newUserName, newEmail);
+      await this.updateTransactionsWithUserNameEmail(newCardNo, newUserName, newEmail, newCompany);
     } else if (changedAttributes.includes('user_name')) {
       // if only user_name is updated, we update the transactions with the new user_name with email if its given email
-      await this.updateTransactionsWithUserNameEmail(oldCardNo, newUserName, newEmail);
+      await this.updateTransactionsWithUserNameEmail(oldCardNo, newUserName, newEmail, newCompany);
     } else if (changedAttributes.includes('email')) {
       // if only email is updated, we update the transactions with the new email with user_name if its given user_name
-      await this.updateTransactionsWithUserNameEmail(oldCardNo, newUserName, newEmail);
-    } else {
+      await this.updateTransactionsWithUserNameEmail(oldCardNo, newUserName, newEmail, newCompany);
+    } else if (changedAttributes.includes('company')) {
+      // if only company is updated, we update the transactions with the new company with user_name and email if its given
+      await this.updateTransactionsWithUserNameEmail(oldCardNo, newUserName, newEmail, newCompany);
+    }
+    else {
       console.log('⚠️ No relevant changes detected. Skipping update.');
     }
   }
