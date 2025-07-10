@@ -33,6 +33,7 @@ export const indexMap = {
   posted_date: 'PostedDateIndex',
   isReviewed: 'ReviewStatusIndex',
   isReceiptUploaded: 'ReceiptStatusIndex',
+  isFormSubmitted: 'IsFormSubmittedIndex',
 } as const;
 
 /**

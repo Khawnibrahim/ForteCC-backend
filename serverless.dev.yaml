@@ -38,6 +38,7 @@ provider:
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/PostedDateIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/JobNoIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/GLAccountIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/IsFormSubmittedIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/UserEmailIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/UserNameIndex
@@ -119,6 +120,8 @@ resources:
             AttributeType: S
           - AttributeName: email
             AttributeType: S
+          - AttributeName: isFormSubmitted
+            AttributeType: N
           
         KeySchema:
           - AttributeName: transaction_id
@@ -183,7 +186,12 @@ resources:
                 KeyType: HASH
             Projection:
               ProjectionType: ALL
-
+          - IndexName: IsFormSubmittedIndex
+            KeySchema:
+              - AttributeName: isFormSubmitted
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
 
     CreditCardMappingsTable:
       Type: AWS::DynamoDB::Table

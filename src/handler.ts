@@ -233,8 +233,8 @@ export const filterTransactionsHandler = async (
   try {
     // await jwtAuthMiddleware(event);
     console.log('event in filterTransactionsHandler:', event);
-    const {card_no, user_name, email, job_no, cost_code, gl_account, start_posted_date, end_posted_date , site , isReviewed, isReceiptUploaded} = event.queryStringParameters || {};
-    if (!card_no && !user_name && !email && !cost_code && !job_no && !gl_account && !start_posted_date && !end_posted_date && !site && !isReviewed && !isReceiptUploaded) {
+    const {card_no, user_name, email, job_no, cost_code, gl_account, start_posted_date, end_posted_date , site , isReviewed, isReceiptUploaded, isFormSubmitted} = event.queryStringParameters || {};
+    if (!card_no && !user_name && !email && !cost_code && !job_no && !gl_account && !start_posted_date && !end_posted_date && !site && !isReviewed && !isReceiptUploaded && !isFormSubmitted) {
       return createErrorResponse(400, 'At least one filter parameter is required');
     }
     console.log("isReceiptUploaded in filter transaction:", isReceiptUploaded);
@@ -249,7 +249,8 @@ export const filterTransactionsHandler = async (
       posted_date: start_posted_date && end_posted_date ? [start_posted_date, end_posted_date] : undefined,
       site,
       isReviewed,
-      isReceiptUploaded
+      isReceiptUploaded,
+      isFormSubmitted
     });
     return createSuccessResponse(200, response);
   } catch (err) {
