@@ -441,8 +441,8 @@ export const SESParams = (email: string, count: number): SendEmailCommandInput =
         Charset: 'UTF-8',
         Data: `
           Please upload a receipt for the transaction made. Thanks!<br/>
-          Use this Link: <a href="https://dev.dkhghz2wkzq5e.amplifyapp.com/signin/employee">
-          https://dev.dkhghz2wkzq5e.amplifyapp.com/signin/employee</a><br/>
+          Use this Link: <a href="https://receipt.appdev.fortecc.com/signin/employee">
+          https://receipt.appdev.fortecc.com/signin/employee</a><br/>
           You have ${count} transaction(s) that require receipt upload.
           Please log in to the system to upload the receipts.
           `,
