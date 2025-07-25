@@ -5,6 +5,8 @@ import {S3Client} from '@aws-sdk/client-s3';
 import {DynamoDBClient} from '@aws-sdk/client-dynamodb';
 import {SESClient} from '@aws-sdk/client-ses';
 
+
+// import the symbol containers from interfaces.ts
 import {
   IPutObjectCommandFactory,
   IFileUploadService,
@@ -23,6 +25,7 @@ import {
   IScanCommandFactory,
   IReceiptsService,
 } from './interfaces';
+
 
 import {
   PutObjectCommandFactory,
@@ -105,6 +108,7 @@ container.register(IDynamoQueryWithIndexParamsFactory, {
 
 /**
  * Registers the SESCommandFactory as a dependency.
+ * ISESCommandFactory : This is symbol that represents the interface for the SES command factory
  */
 container.register(ISESCommandFactory, {useClass: SESCommandFactory});
 
@@ -140,6 +144,12 @@ container.register(IRepository, {useClass: Repository});
 
 /**
  * Resolves the FileUploadService from the container.
+ * container.resolve():
+ * - resolve(): This method asks the container to give us an instance of a service
+ * - IFileUploadService: This is like a "name tag" the container uses to find the right service (technically a Symbol)
+ * : IFileUploadService
+ * - This part tells TypeScript what type of object we expect to get back from the container.
+ * export means other files can import and use this service
  */
 export const fileUploadService: IFileUploadService = container.resolve(IFileUploadService);
 

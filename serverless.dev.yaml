@@ -1,4 +1,6 @@
+# Serverless Framework configuration file for AWS Lambda functions
 service: accounting-ccp-infra
+
 
 provider:
   name: aws
@@ -30,7 +32,13 @@ provider:
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/CardNoIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/ReceiptStatusIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/UserNameIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/UserEmailIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/ReviewStatusIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/CostCodeIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/PostedDateIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/JobNoIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/GLAccountIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/IsFormSubmittedIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/UserEmailIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/UserNameIndex
@@ -102,12 +110,27 @@ resources:
             AttributeType: S
           - AttributeName: isReviewed
             AttributeType: N
+          - AttributeName: cost_code
+            AttributeType: S
+          - AttributeName: posted_date
+            AttributeType: S
+          - AttributeName: job_no
+            AttributeType: S
+          - AttributeName: gl_account
+            AttributeType: S
+          - AttributeName: email
+            AttributeType: S
+          - AttributeName: isFormSubmitted
+            AttributeType: N
+          
         KeySchema:
           - AttributeName: transaction_id
             KeyType: HASH
           # - AttributeName: transaction_date
           #   KeyType: RANGE
         BillingMode: PAY_PER_REQUEST
+        StreamSpecification:
+          StreamViewType: NEW_AND_OLD_IMAGES
         GlobalSecondaryIndexes:
           - IndexName: CardNoIndex
             KeySchema:
@@ -133,6 +156,42 @@ resources:
                 KeyType: HASH
             Projection:
               ProjectionType: ALL
+          - IndexName: CostCodeIndex
+            KeySchema:
+              - AttributeName: cost_code
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: PostedDateIndex
+            KeySchema:
+              - AttributeName: posted_date
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: JobNoIndex
+            KeySchema:
+              - AttributeName: job_no
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: GLAccountIndex
+            KeySchema:
+              - AttributeName: gl_account
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: UserEmailIndex
+            KeySchema:
+              - AttributeName: email
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: IsFormSubmittedIndex
+            KeySchema:
+              - AttributeName: isFormSubmitted
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
 
     CreditCardMappingsTable:
       Type: AWS::DynamoDB::Table
@@ -147,6 +206,7 @@ resources:
             AttributeType: S
           - AttributeName: card_no
             AttributeType: S
+            
         KeySchema:
           - AttributeName: mapping_id
             KeyType: HASH
@@ -198,7 +258,7 @@ functions:
     events:
       - s3:
           bucket: ${self:provider.environment.BUCKET_NAME}
-          events: s3:ObjectCreated:*
+          event: s3:ObjectCreated:*
           existing: true
     environment:
       TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE}
@@ -217,13 +277,28 @@ functions:
     environment:
       CREDIT_CARD_MAPPINGS_TABLE: ${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
       TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE} # Table to update
+ 
+   # Lambda for listening to DynamoDB stream events (inserts on Transactoins_table)
+  processNewTransactions:
+    handler: dist/src/handler.handleTransactionDynamoDBStream
+    events:
+      - stream:
+          type: dynamodb
+          arn: !GetAtt TransactionsTable.StreamArn
+          batchSize: 1 # Process one record at a time
+          startingPosition: LATEST # Process only new records
+          enabled: true
+    environment:
+      CREDIT_CARD_MAPPINGS_TABLE: ${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
+      TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE} # Table to update
+ 
   # lambda for processessing receipts from s3
   processReceipts:
     handler: dist/src/handler.processReceipts
     events:
       - s3:
           bucket: ${self:provider.environment.RECEIPT_BUCKET_NAME}
-          events: s3:ObjectCreated:*
+          event: s3:ObjectCreated:*
           existing: true
     environment:
       TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE}
@@ -249,7 +324,7 @@ functions:
     handler: dist/src/handler.handleNotifications
     events:
       - schedule: 
-          rate: cron(0 12 * * ? *)  # Runs daily at 12:00 PM UTC
+          rate: cron(00 12 * * ? *)  # Runs daily at 12:00 PM UTC
           enabled: true
     environment:
       SES_SENDER_EMAIL: ${self:provider.environment.SES_SENDER_EMAIL}  # SES sender email for notifications
@@ -309,6 +384,21 @@ functions:
               - Authorization
               - Content-Type
             allowCredentials: false
+  
+  scanJoinTables:
+    handler: dist/src/handler.scanJoinTablesHandler
+    events:
+      - http:
+          path: /scanJoinTables
+          method: post
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
 
   filterTransactions:
     handler: dist/src/handler.filterTransactionsHandler
@@ -322,6 +412,13 @@ functions:
                 isReviewed: false
                 card_no: false
                 user_name: false
+                email: false
+                cost_code: false
+                isReceiptUploaded: false
+                job_no: false
+                posted_date: false
+                gl_account: false
+
           cors:
             origins:
               - '*'
@@ -330,14 +427,25 @@ functions:
               - Content-Type
             allowCredentials: false
 
-
-
-
   patchIsReviewed:
     handler: dist/src/handler.isReviewedHandler
     events:
       - http:
           path: /transaction/isReviewed/{transactionId}
+          method: patch
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
+  patchIsReviewedBatch:
+    handler: dist/src/handler.isReviewedBatchHandler
+    events:
+      - http:
+          path: /transaction/isReviewedBatch
           method: patch
           cors:
             origins:
@@ -376,6 +484,15 @@ functions:
               - Authorization
               - Content-Type
             allowCredentials: false
+custom:
+  customDomain:
+    domainName: api.receipt.appdev.fortecc.com
+    basePath: ''
+    stage: ${opt:stage, 'dev'}
+    createRoute53Record: true
+    certificateName: 'api.receipt.appdev.fortecc.com'
+    endpointType: 'regional'
 
 plugins:
   - serverless-offline
+  - serverless-domain-manager

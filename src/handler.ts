@@ -14,6 +14,12 @@ import {createSuccessResponse, createErrorResponse} from './response';
 import {jwtAuthMiddleware} from './jwt';
 import {ValidationError} from './errors';
 
+// Load environment variables from .env file
+import * as dotenv from 'dotenv';
+dotenv.config();
+
+
+
 /**
  * Lambda handler for processing S3 events.
  *
@@ -22,6 +28,7 @@ import {ValidationError} from './errors';
  */
 export const handleS3Event = async (event: any): Promise<void> => {
   try {
+    console.log('event in handleS3Event:', event);
     const objectKey = decodeURIComponent(event.Records[0].s3.object.key.replace(/\+/g, ' '));
     await handleCSVService.processS3Event(objectKey);
   } catch (err) {
@@ -37,6 +44,7 @@ export const handleS3Event = async (event: any): Promise<void> => {
  */
 export const handleNotifications = async (event: any): Promise<void> => {
   try {
+    console.log('event in handleNotifications:', event);
     await notificationsService.processNotifications();
   } catch (err) {
     console.error('Error processing Notification Service:', err.message);
@@ -45,6 +53,7 @@ export const handleNotifications = async (event: any): Promise<void> => {
 
 export const processReceipts = async (event: any): Promise<any> => {
   try {
+    console.log('event in processReciepts:', event);
     const objectKey = decodeURIComponent(event.Records[0].s3.object.key.replace(/\+/g, ' '));
     const transactionId = objectKey.split('_')[0];
     const patchItem = await receiptsService.patchTransactions(transactionId, objectKey);
@@ -59,12 +68,13 @@ export const processReceipts = async (event: any): Promise<any> => {
  *
  * @param event The APIGatewayProxyEvent object containing the request data.
  * @returns A Promise that resolves to an APIGatewayProxyResult object with the response.
+ * @description This handler processes file uploads to S3. It expects the event body to contain the file data.
  */
 export const fileUploadToS3Handler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
   try {
-    await jwtAuthMiddleware(event);
+    // await jwtAuthMiddleware(event);
     console.log(event.body);
     const result = await fileUploadService.uploadFileToS3(event.body);
     return createSuccessResponse(200, result);
@@ -76,7 +86,8 @@ export const fileUploadToS3Handler = async (
 
 export const fetchTransactionsHandler = async (event: any): Promise<any> => {
   try {
-    await jwtAuthMiddleware(event);
+    // await jwtAuthMiddleware(event);
+    console.log('event', event);
     const body = typeof event.body === 'string' ? JSON.parse(event.body) : event.body;
     const transactions = await receiptsService.fetchTransactionsForUser(body.email);
     return createSuccessResponse(200, transactions);
@@ -88,6 +99,7 @@ export const fetchTransactionsHandler = async (event: any): Promise<any> => {
 export const scanTableHandler = async (event: any): Promise<any> => {
   try {
     // await jwtAuthMiddleware(event);
+    console.log('body in scanTableHandler:', event);
     const tableName = event.pathParameters.tableName;
     const transactions = await transactionsService.scanTable(tableName);
     return createSuccessResponse(200, transactions);
@@ -96,8 +108,94 @@ export const scanTableHandler = async (event: any): Promise<any> => {
   }
 };
 
+
+/**
+ * Lambda handler for joining two tables.
+ *
+ * @param event The APIGatewayProxyEvent object containing the request data.
+ * @returns A Promise that resolves to an APIGatewayProxyResult object with the response.
+ */
+export const scanJoinTablesHandler = async (
+  event: APIGatewayProxyEvent,
+): Promise<APIGatewayProxyResult> => {
+  try {
+    console.log('event in scanJoinTablesHandler:', event);
+    const body = JSON.parse(event.body);
+    const {
+      table1,
+      table2,
+      joinColumn,
+      attributesToKeep,
+    } = body;
+
+    if (!table1 || !table2 || !joinColumn || !attributesToKeep) {
+      return createErrorResponse(400, 'Missing required parameters');
+    }
+
+    // Scan primary and secondary tables
+    const primaryTableData = await transactionsService.scanTable(table1);
+    const secondaryTableData = await transactionsService.scanTable(table2);
+
+    // Build a Map for fast lookups
+    const joinValueToRecordMap = new Map(
+      secondaryTableData.map(record => [record[joinColumn], record])
+    );
+
+    // Join and filter
+    const joinedResults = primaryTableData.map(primaryRecord => {
+      const joinValue = primaryRecord[joinColumn];
+      const secondaryRecord = joinValueToRecordMap.get(joinValue); // ✅ Corrected
+
+      const result: any = {};
+
+      attributesToKeep.forEach(attr => {
+        if (primaryRecord[attr] !== undefined) {
+          result[attr] = primaryRecord[attr];
+        }
+        if (secondaryRecord && secondaryRecord[attr] !== undefined) {
+          result[attr] = secondaryRecord[attr];
+        }
+      });
+
+      return result;
+    });
+
+    console.log('joinedResults', joinedResults);
+
+    return createSuccessResponse(200, joinedResults);
+
+  } catch (err) {
+    console.error('Error in scanJoinTablesHandler:', err);
+    return createErrorResponse(500, err.message);
+  }
+};
+
+/**
+ * 
+ * @param event The APIGatewayProxyEvent object containing the request data.
+ * @returns A Promise that resolves to an APIGatewayProxyResult object with the response.
+ */
+export const handleTransactionDynamoDBStream = async (event: any): Promise<void> => {
+  try {
+    console.log('event in handleMappingsDynamoDBStream:', event);
+    const record = event.Records[0];
+    if (!record) {
+      console.error('No DynamoDB record found');
+    }
+    console.log('record', event.Records[0]);
+    await transactionsService.manageDynamodbStream(
+      record.dynamodb.OldImage,
+      record.dynamodb.NewImage,
+      record.eventName,
+    );
+  } catch (err) {
+    console.error('Error processing DynamoDB Stream:', err.message);
+  }
+};
+
 export const handleMappingsDynamoDBStream = async (event: any): Promise<void> => {
   try {
+    console.log('event in handleMappingsDynamoDBStream:', event);
     const record = event.Records[0];
     if (!record) {
       console.error('No DynamoDB record found');
@@ -117,7 +215,8 @@ export const patchTransactionsHandler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
   try {
-    await jwtAuthMiddleware(event);
+    console.log('event in patchTransactionsHandler:', event);
+    // await jwtAuthMiddleware(event);
     const transactionId = event.pathParameters.transactionId;
     const body = JSON.parse(event.body);
     const patchItem = await receiptsService.patchTransactions(transactionId, body);
@@ -133,15 +232,25 @@ export const filterTransactionsHandler = async (
 ): Promise<APIGatewayProxyResult> => {
   try {
     // await jwtAuthMiddleware(event);
-    const {card_no, user_name, isReviewed} = event.queryStringParameters || {};
-    if (!card_no && !user_name && !isReviewed) {
+    console.log('event in filterTransactionsHandler:', event);
+    const {card_no, user_name, email, job_no, cost_code, gl_account, start_posted_date, end_posted_date , site , isReviewed, isReceiptUploaded, isFormSubmitted} = event.queryStringParameters || {};
+    if (!card_no && !user_name && !email && !cost_code && !job_no && !gl_account && !start_posted_date && !end_posted_date && !site && !isReviewed && !isReceiptUploaded && !isFormSubmitted) {
       return createErrorResponse(400, 'At least one filter parameter is required');
     }
+    console.log("isReceiptUploaded in filter transaction:", isReceiptUploaded);
     // Call the extracted service method
     const response = await transactionsService.filterTransactions({
       card_no,
       user_name,
+      email,
+      job_no,
+      cost_code,
+      gl_account,
+      posted_date: start_posted_date && end_posted_date ? [start_posted_date, end_posted_date] : undefined,
+      site,
       isReviewed,
+      isReceiptUploaded,
+      isFormSubmitted
     });
     return createSuccessResponse(200, response);
   } catch (err) {
@@ -154,6 +263,7 @@ export const isReviewedHandler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
   try {
+    console.log('event in isReviewedHandler:', event);
     // await jwtAuthMiddleware(event);
     const transactionId = event.pathParameters.transactionId;
     const body = JSON.parse(event.body);
@@ -165,10 +275,29 @@ export const isReviewedHandler = async (
   }
 };
 
+export const isReviewedBatchHandler = async (event: any) => {
+  try {
+    console.log('event in isReviewedBatchHandler:', event);
+    // await jwtAuthMiddleware(event);
+    const body = JSON.parse(event.body); // contains transactionIds and isReviewed status
+    const response = await transactionsService.patchBulkIsReviewed(body);
+    // Determine response code
+    const statusCode = response.success ? 200 : 207; // 207 = Multi-Status (for partial success)
+    return createSuccessResponse(statusCode, response);
+  } catch (error) {
+    console.error('Error in isReviewedBatchHandler:', error);
+    return {
+      statusCode: 500,
+      body: JSON.stringify({ message: 'Internal server error', error: error.message }),
+    };
+  }
+};
+
 export const previewReceiptHandler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
   try {
+    console.log('event in previewReceiptHandler:', event);
     // await jwtAuthMiddleware(event);
     const body = JSON.parse(event.body);
     const objectKey = body.objectKey;
@@ -190,12 +319,14 @@ export const creditCardMappingsHandler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
   try {
+    console.log('event in creditCardMappingsHandler:', event);
     // await jwtAuthMiddleware(event);
     const httpMethod = event.httpMethod;
     if (httpMethod === 'POST') {
-      const {user_name, credit_card_no, email} = JSON.parse(event.body);
+      const {user_name, credit_card_no, email, approver, company} = JSON.parse(event.body);
       const mapping_id = uuidv4();
-      const item = {mapping_id, user_name: user_name, card_no: credit_card_no, email: email};
+      const item = {mapping_id, user_name: user_name, card_no: credit_card_no, email: email, approver: approver, company: company};
+      console.log('result in creditCardMappingsHandler:', item);
       const result = await cardMappingService.populateCardMappingTable(item);
       return createSuccessResponse(200, result);
     } else if (httpMethod === 'PATCH') {
