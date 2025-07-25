@@ -384,8 +384,6 @@ functions:
               - Authorization
               - Content-Type
             allowCredentials: false
-<<<<<<< Updated upstream
-=======
   
   scanJoinTables:
     handler: dist/src/handler.scanJoinTablesHandler
@@ -401,14 +399,12 @@ functions:
               - Content-Type
             allowCredentials: false
 
->>>>>>> Stashed changes
-
   scanTransactionWithUserName:
     handler: dist/src/handler.scanTransactionWithUserProfileHandler
     events:
       - http:
-          path: /scanWithUser/Transactions
-          method: get
+          path: /scanJoinTables
+          method: post
           cors:
             origins:
               - '*'
@@ -416,6 +412,7 @@ functions:
               - Authorization
               - Content-Type
             allowCredentials: false
+
 
   filterTransactions:
     handler: dist/src/handler.filterTransactionsHandler
@@ -501,6 +498,15 @@ functions:
               - Authorization
               - Content-Type
             allowCredentials: false
+custom:
+  customDomain:
+    domainName: api.receipt.app.fortecc.com
+    basePath: ''
+    stage: ${opt:stage, 'prod'}
+    createRoute53Record: true
+    certificateName: 'api.receipt.app.fortecc.com'
+    endpointType: 'regional'
+
 custom:
   customDomain:
     domainName: api.receipt.app.fortecc.com
