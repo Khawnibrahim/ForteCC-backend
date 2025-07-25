@@ -7,7 +7,6 @@ provider:
   runtime: nodejs18.x
   region: us-east-1
   stackName: stack-accounting-ccp-prod
-  profile: 194722423385_AdministratorAccess
   environment:
     RECEIPT_BUCKET_NAME: stack-accounting-ccp-tworeceipts-bucket-prod
     BUCKET_NAME: ${self:provider.stackName}-bucket-${opt:stage, 'prod'}
@@ -403,6 +402,20 @@ functions:
             allowCredentials: false
 
 >>>>>>> Stashed changes
+
+  scanTransactionWithUserName:
+    handler: dist/src/handler.scanTransactionWithUserProfileHandler
+    events:
+      - http:
+          path: /scanWithUser/Transactions
+          method: get
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
 
   filterTransactions:
     handler: dist/src/handler.filterTransactionsHandler

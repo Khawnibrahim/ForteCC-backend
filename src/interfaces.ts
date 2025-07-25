@@ -29,6 +29,8 @@ import {
 import {SendEmailCommand} from '@aws-sdk/client-ses';
 /**
  * Symbol for the S3 client.
+ * runtime token for the S3 client.
+ * This symbol is used to register the S3 client in the dependency injection container.
  */
 export const IS3Client = Symbol('IS3Client');
 
@@ -189,9 +191,11 @@ export interface ISESCommandFactory {
   /**
    * Creates a new SendEmailCommand instance with hardcoded parameters.
    *
+   * @param {string} email - The recipient's email address
+   * @param {number} count - The number of transactions requiring receipt upload
    * @returns {SendEmailCommand} A new SendEmailCommand instance.
    */
-  create(email): SendEmailCommand;
+  create(email: string, count: number): SendEmailCommand;
 }
 
 /**
@@ -209,6 +213,8 @@ export interface IDynamoQueryWithIndexParamsFactory {
 
 /**
  * Interface for S3 client operations.
+ * Compile time contract for S3 client operations.
+ * This interface defines the methods that the S3 client should implement.
  */
 export interface IS3Client {
   /**
@@ -285,17 +291,25 @@ export interface ICardMappingService {
    * @returns A Promise that resolves when the processing is complete.
    */
   patchCardMappingTable(mappingId: any, item: any): Promise<UpdateItemCommandOutput>;
-  addUserNameToTransactions(newItem: string, oldItem: string, eventName: string): Promise<any>;
+  addAttributeToTransactions(userName: string, email: string, cardNo: string, company: string): Promise<any>;
   processCardMappingUpdate(
     newUserName: string,
+    newEmail: string,
     newCardNo: string,
     oldCardNo: string,
     changedAttributes: string[],
+    newCompany: string
   ): Promise<any>;
-  updateTransactionsWithUserName(cardNo: string, userName: string): Promise<void>;
+  updateTransactionsWithUserNameEmail(
+    cardNo: string,
+    userName: string,
+    email: string,
+    company: string
+  ): Promise<void>;
   removeUserNameFromCard(cardNo: string): Promise<void>;
   manageDynamodbStream(oldImage: any, newImage: any, record: any): Promise<void>;
   checkAttrChange(oldImage: any, newImage: any);
+  // getRecordsByJoinValues(joinValues: string[]): Promise<any[]>;
 }
 /**
  * Service for handling Notifications.
@@ -367,6 +381,14 @@ export interface IRepository {
   batchWrite(items: any[]): Promise<void>;
 
   /**
+   * Gets a batch of items from DynamoDB.
+   *
+   * @param params - The parameters for the batch get operation.
+   * @returns A Promise that resolves to the batch get result.
+   */
+  batchGetItems(params: any): Promise<any>;
+
+  /**
    * Partially updates an item in DynamoDB (patch operation).
    *
    * @param id - The primary key of the item to update.
@@ -386,6 +408,7 @@ export interface IRepository {
   retrieveReceipt(key: any): Promise<any>;
   updateTransactionsWithUserName(transactions: any, item: any): Promise<any>;
   removeAttr(tableName: string, idType: string, id: string, removeAttrs: string[]);
+  scanItemsWithRange(params: any): Promise<any>
 }
 
 /**
@@ -407,4 +430,18 @@ export interface IHandler {
    * @returns A Promise that resolves when the event is processed.
    */
   handleS3Event(file: any): Promise<void>;
+}
+
+export interface IFilterTransactionsParams {
+  card_no?: string;
+  user_name?: string;
+  email?: string;
+  job_no?: string;
+  cost_code?: string;
+  gl_account?: string;
+  posted_date?: any;
+  site?: string;
+  isReviewed?: number;
+  isReceiptUploaded?: number;
+  isFormSubmitted?: number;
 }

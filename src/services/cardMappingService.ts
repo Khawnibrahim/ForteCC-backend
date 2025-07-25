@@ -8,6 +8,7 @@ import {
 } from '../repository/params';
 import {AttributeValue} from '@aws-sdk/client-dynamodb';
 import {ValidationError} from '../errors';
+import {unmarshall} from '@aws-sdk/util-dynamodb';
 
 /**
  * Service for handling file uploads to S3.
@@ -36,15 +37,26 @@ export class CardMappingService {
     return await this.repository.queryItemsWithIndex(queryParams);
   }
 
-  async addUserNameToTransactions(userName: string, cardNo: string): Promise<void> {
+  async addAttributeToTransactions(userName: string, email: string, cardNo: string, company: string): Promise<void> {
     const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
     console.log('transactions', transactions);
     const updatePromises = [];
     for (const transaction of transactions.Items) {
       const transactionId = transaction.transaction_id.S;
-      const updates: Record<string, AttributeValue> = {user_name: {S: userName}};
+      // common updateDate record for user_name and email
+      const updatesData: Record<string, AttributeValue> = {};
+      if (userName) {
+        updatesData.user_name = {S: userName};
+      }
+      if (email) {
+        updatesData.email = {S: email};
+      }
+      if (company) {
+        updatesData.company = {S: company};
+      }
+      console.log('updatesData', updatesData);
       updatePromises.push(
-        this.repository.patchItem('Transactions', 'transaction_id', transactionId, updates),
+        this.repository.patchItem('Transactions', 'transaction_id', transactionId, updatesData),
       );
     }
     await Promise.all(updatePromises);
@@ -60,12 +72,14 @@ export class CardMappingService {
 
   async manageDynamodbStream(oldImage?: any, newImage?: any, eventName?: string): Promise<void> {
     const newUserName = newImage.user_name?.S;
+    const newEmail = newImage.email?.S;
     const newCardNo = newImage?.card_no?.S;
+    const newCompany = newImage?.company?.S;
     const oldCardNo = oldImage?.card_no?.S;
     switch (eventName) {
       // if the event is an INSERT, add the user_name to the transactions
       case 'INSERT':
-        await this.addUserNameToTransactions(newUserName, newCardNo);
+        await this.addAttributeToTransactions(newUserName, newEmail, newCardNo, newCompany);
         break;
       // if the event is a MODIFY, process the updated item
       case 'MODIFY':
@@ -77,7 +91,14 @@ export class CardMappingService {
         }
         // else, process the updated item
         console.log('Detected MODIFY event, processing updated item.');
-        await this.processCardMappingUpdate(newUserName, newCardNo, oldCardNo, changedAttributes);
+        await this.processCardMappingUpdate(
+          newUserName,
+          newEmail,
+          newCardNo,
+          oldCardNo,
+          changedAttributes,
+          newCompany
+        );
         break;
       // if the event is a REMOVE, no action is needed
       case 'REMOVE':
@@ -88,16 +109,33 @@ export class CardMappingService {
     }
   }
 
-  async updateTransactionsWithUserName(cardNo: string, userName: string): Promise<void> {
-    if (!cardNo || !userName) return;
-    console.log(`🚀 Updating transactions for card_no: ${cardNo} with user_name: ${userName}`);
+  async updateTransactionsWithUserNameEmail(
+    cardNo: string,
+    userName: string,
+    email: string,
+    company: string,
+  ): Promise<void> {
+    if (!cardNo || !userName || !email || !company) return;
+    console.log(
+      `🚀 Updating transactions for card_no: ${cardNo} with user_name: ${userName} and email : ${email} and company: ${company}`,
+    );
 
     const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
     const updatePromises = transactions.Items.map((transaction) => {
       const transactionId = transaction.transaction_id.S;
-      return this.repository.patchItem('Transactions', 'transaction_id', transactionId, {
-        user_name: {S: userName},
-      });
+      const updateData: Record<string, {S: string}> = {};
+      // Prepare the update data based on the provided userName and email
+      if (userName) {
+        updateData['user_name'] = {S: userName};
+      }
+      if (email) {
+        updateData['email'] = {S: email};
+      }
+      if (company) {
+        updateData['company'] = {S: company};
+      }
+      console.log('updateData', updateData);
+      return this.repository.patchItem('Transactions', 'transaction_id', transactionId, updateData);
     });
 
     await Promise.all(updatePromises);
@@ -117,19 +155,29 @@ export class CardMappingService {
 
   async processCardMappingUpdate(
     newUserName: string,
+    newEmail: string,
     newCardNo: string,
     oldCardNo: string,
     changedAttributes: string[],
+    newCompany: string,
   ): Promise<void> {
     // if card_no is updated that means we need to remove the username from the old card_no and add it to the new card_no
     // if both card_no and username are updated then also we have to remove the username from the old card_no and add the new username to the new card_no
     // if only username is updated then we only need to update the username with the same cardNo
     if (changedAttributes.includes('card_no')) {
       await this.removeUserNameFromCard(oldCardNo);
-      await this.updateTransactionsWithUserName(newCardNo, newUserName);
+      await this.updateTransactionsWithUserNameEmail(newCardNo, newUserName, newEmail, newCompany);
     } else if (changedAttributes.includes('user_name')) {
-      await this.updateTransactionsWithUserName(oldCardNo, newUserName);
-    } else {
+      // if only user_name is updated, we update the transactions with the new user_name with email if its given email
+      await this.updateTransactionsWithUserNameEmail(oldCardNo, newUserName, newEmail, newCompany);
+    } else if (changedAttributes.includes('email')) {
+      // if only email is updated, we update the transactions with the new email with user_name if its given user_name
+      await this.updateTransactionsWithUserNameEmail(oldCardNo, newUserName, newEmail, newCompany);
+    } else if (changedAttributes.includes('company')) {
+      // if only company is updated, we update the transactions with the new company with user_name and email if its given
+      await this.updateTransactionsWithUserNameEmail(oldCardNo, newUserName, newEmail, newCompany);
+    }
+    else {
       console.log('⚠️ No relevant changes detected. Skipping update.');
     }
   }
@@ -138,6 +186,8 @@ export class CardMappingService {
     email?: string;
     card_no?: string;
     user_name?: string;
+    approver?: string;
+    company?: string;
   }): Promise<void> {
     const indexMapping: Record<string, string> = {
       email: 'UserEmailIndex',
@@ -176,10 +226,28 @@ export class CardMappingService {
     if (!item.email || !item.user_name || !item.card_no) {
       throw new Error('Email, username, and card_no are required fields.');
     }
-    const params = {email: item.email, card_no: item.card_no, user_name: item.user_name};
+    let params: {
+      email: string;
+      card_no: string;
+      user_name: string;
+      approver?: string;
+      company?: string;
+    } = {
+      email: item.email,
+      card_no: item.card_no,
+      user_name: item.user_name,
+    };
+    console.log('params in populateCardMappingTable:', params);
+    if (item.approver) {
+      params.approver = item.approver;
+    }
+    if (item.company) {
+      params.company = item.company;
+    }
+    console.log('Checking uniqueness for params:', params);
     await this.checkUniqueAttr(params);
     // Insert only if email, username, and card_no are all unique
-    console.info(`Inserting new item...`);
+    console.info(`Inserting new item...`, item);
     return await this.repository.writeItem(item);
   }
 
@@ -213,4 +281,35 @@ export class CardMappingService {
       updates,
     );
   }
+
+  // async getRecordsByJoinValues(cardNumbers: string[]): Promise<any[]> {
+  //   try {
+  //     const batchSize = 100; // DynamoDB batch get limit
+  //     const results = [];
+
+  //     // Process card numbers in batches
+  //     for (let i = 0; i < cardNumbers.length; i += batchSize) {
+  //       const batch = cardNumbers.slice(i, i + batchSize);
+  //       const params = {
+  //         RequestItems: {
+  //           [process.env.CREDIT_CARD_MAPPINGS_TABLE]: {
+  //             Keys: batch.map(cardNo => ({
+  //               card_no: { S: cardNo }
+  //             }))
+  //           }
+  //         }
+  //       };
+
+  //       const response = await this.repository.batchGetItems(params);
+  //       if (response.Responses[process.env.CREDIT_CARD_MAPPINGS_TABLE]) {
+  //         results.push(...response.Responses[process.env.CREDIT_CARD_MAPPINGS_TABLE]);
+  //       }
+  //     }
+
+  //     return results.map(item => unmarshall(item));
+  //   } catch (error) {
+  //     console.error('Error getting card mappings:', error);
+  //     throw error;
+  //   }
+  // }
 }

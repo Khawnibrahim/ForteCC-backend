@@ -38,17 +38,15 @@ export class NotificationsService implements INotificationsService {
   }
 
   /**
-   * Sends an email to a list of recipients.
+   * Sends an email to the specified list of email addresses.
    *
-   * @param {string[]} emailList - List of email addresses to send the email to.
+   * @param {[string, number][]} emailCounts - Array of [email, count] pairs
    * @returns {Promise<void>}
    */
-  async sendEmail(emailList: string[]): Promise<void> {
-    for (const email of emailList) {
-      const command = this.sESCommandFactory.create(email);
-      console.log('command', command);
+  async sendEmail(emailCounts: [string, number][]): Promise<void> {
+    for (const [email, count] of emailCounts) {
+      const command = this.sESCommandFactory.create(email, count);
       await this.sesClient.send(command);
-      console.log(`Email sent successfully to ${email}`);
     }
   }
 
@@ -57,16 +55,25 @@ export class NotificationsService implements INotificationsService {
       console.info('No records found in scan results');
       return [];
     }
-    console.log(creditCardNos);
+    console.log(creditCardNos); // list of all the credit cards from transactions table with no receipts.
     // Extract credit card numbers from creditCardNos array
 
-    // Filter the scan results to include only the records whose card_no is in the creditCardNosList
-    const filteredRecords = scanResults.filter((item) => creditCardNos.includes(item.card_no));
+    const cardCountMap: Record<string, number> = {};
+    for (const card of creditCardNos) {
+      cardCountMap[card] = (cardCountMap[card] || 0) + 1;
+    }
+
+    const filteredRecords = scanResults
+      .filter((item) => cardCountMap[item.card_no])
+      .map((item) => ({
+        ...item,
+        usageCount: cardCountMap[item.card_no], // add how many times it was found
+      }));
     return filteredRecords;
   }
 
   /**
-   * Process notifications and fetch records from DynamoDB.
+   * Process notifications and fetch records from DynamoDB with users who have not uploaded the receipt.
    */
   async processNotifications(): Promise<any> {
     const transactions = await this.getRecordsByisReceiptUploaded();
@@ -78,20 +85,19 @@ export class NotificationsService implements INotificationsService {
       return;
     }
 
-    const allRecords = await this.getAllRecords(); // Fetch all records from the table
-    console.log('allRecords', allRecords);
+    const allRecords = await this.getAllRecords(); // Fetch all records from the table ccmapping
+    console.log('allRecords:', allRecords);
 
-    // Filter records containing credit_no from transactions
+    // Filter records containing credit_no and their details in mapping from transactions
     const filteredRecords = this.filterRecordsByCreditNos(allRecords, creditCardNos);
-    console.log('filteredRecords', filteredRecords);
+    console.log('filteredRecords:', filteredRecords);
 
-    const emailAddresses = filteredRecords.map((item) => item.email); // Assuming `email` is the field name
-    console.log(emailAddresses);
-    if (emailAddresses.length === 0) {
-      console.info('No email addresses found to send notifications');
-      return;
-    }
-
-    await this.sendEmail(emailAddresses);
+    // Count transactions per email
+    const emailCounts: [string, number][] = filteredRecords.map((record) => [
+      record.email,
+      record.usageCount || 0,
+    ]);
+    // Send one email with all the information
+    await this.sendEmail(emailCounts);
   }
 }

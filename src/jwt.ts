@@ -20,7 +20,7 @@ export const jwtAuthMiddleware = async (event: APIGatewayProxyEvent) => {
 
   try {
     // Fetch the JWKs from Cognito
-    const region = process.env.AWS_REGION!;
+    const region = process.env.REGION!;
     const pool = process.env.COGNITO_USER_POOL_ID!;
     const response = await axios.get(
       `https://cognito-idp.${region}.amazonaws.com/${pool}/.well-known/jwks.json`,

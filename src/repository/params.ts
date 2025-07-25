@@ -1,3 +1,9 @@
+/**
+ * @fileoverview This file contains utility functions to generate parameters for AWS services like DynamoDB and S3.
+ * This are used for various operations such as querying, scanning, and uploading files.
+ * It makes the standardization of parameters easier and more maintainable.
+ */
+
 import dayjs from 'dayjs';
 import {PutObjectCommandInput, GetObjectCommandInput} from '@aws-sdk/client-s3';
 import {
@@ -11,6 +17,24 @@ import {
 } from '@aws-sdk/client-dynamodb';
 import {SendEmailCommandInput} from '@aws-sdk/client-ses';
 import {marshall} from '@aws-sdk/util-dynamodb';
+
+
+/**
+ * All the rows with their index names in all the tables.
+ */
+
+export const indexMap = {
+  posted_date: 'PostedDateIndex',
+  card_no: 'CardNoIndex',
+  user_name: 'UserNameIndex',
+  email: 'UserEmailIndex',
+  job_no: 'JobNoIndex',
+  cost_code: 'CostCodeIndex',
+  gl_account: 'GLAccountIndex',
+  isReviewed: 'ReviewStatusIndex',
+  isReceiptUploaded: 'ReceiptStatusIndex',
+  isFormSubmitted: 'IsFormSubmittedIndex',
+} as const;
 
 /**
  * Generates parameters for querying data from DynamoDB with an index.
@@ -29,9 +53,9 @@ export const DynamoQueryWithIndexParams = (
   projectionExpression?: string,
 ): any => {
   console.log('value', typeof value);
-  const keyConditionExpression = `${column} = :${value}`;
+  const keyConditionExpression = `${column} = :attributeValue`;
   const expressionAttributeValues = {
-    [`:${value}`]: typeof value === 'number' ? {N: value.toString()} : {S: value},
+    [`:attributeValue`]: typeof value === 'number' ? {N: value.toString()} : {S: value},
   };
 
   return {
@@ -61,6 +85,50 @@ export const DynamoQueryWithIndexParamsString = (
     KeyConditionExpression: keyConditionExpression,
     ExpressionAttributeValues: expressionAttributeValues,
     // ProjectionExpression: projectionExpression, // ProjectionExpression is optional
+  };
+};
+
+/**
+ * Generates parameters for scanning a DynamoDB table with a range filter.
+ *
+ * @param {string} tableName - The name of the DynamoDB table to scan.
+ * @param {string} fieldName - The name of the field to filter on.
+ * @param {any} startValue - The start value for the range filter.
+ * @param {any} endValue - The end value for the range filter.
+ * @param {string} [type='S'] - The DynamoDB attribute type ('S' for string, 'N' for number, etc.).
+ * @returns {ScanCommandInput} An object containing the DynamoDB scan parameters with range filter.
+ */
+export const DynamoScanWithRangeParams = (
+  tableName: string,
+  fieldName: string,
+  startValue: any,
+  endValue: any,
+): ScanCommandInput => {
+  // Function to determine the type of the value and return the appropriate DynamoDB attribute value
+    const determineType = (value: any): AttributeValue => {
+    if (typeof value === 'number') {
+      return { N: value.toString() }; // DynamoDB expects numbers as strings in the `N` format
+    }
+    return { S: value.toString() }; // Default to string (`S`) if not a number
+  };
+  console.log('startValue', startValue);
+  console.log('endValue', endValue);
+  console.log('typeof startValue', typeof startValue);
+  console.log('typeof endValue', typeof endValue);
+ 
+  const startAttr: AttributeValue = determineType(startValue);
+  const endAttr: AttributeValue = determineType(endValue);
+  console.log('startAttr', startAttr);
+  console.log('endAttr', endAttr);
+  console.log('fieldName', fieldName);
+  console.log('tableName', tableName);
+  return {
+    TableName: tableName,
+    FilterExpression: `${fieldName} BETWEEN :start AND :end`,
+    ExpressionAttributeValues: {
+      ':start': startAttr,
+      ':end': endAttr
+    }
   };
 };
 
@@ -97,7 +165,7 @@ export function DynamoBatchGetParams(cardNos: string[]): BatchGetItemCommandInpu
 export const S3Params = (file): PutObjectCommandInput => {
   const dateKey = dayjs().format('YY-MM-DD');
   return {
-    Bucket: 'stack-accounting-ccp-bucket-dev',
+    Bucket: process.env.TRANSACTION_FILE_BUCKET_NAME,
     Key: `${dateKey}_transactions.csv`,
     Body: file,
   };
@@ -112,7 +180,7 @@ export const S3Params = (file): PutObjectCommandInput => {
 export const S3ParamsForReceiptUpload = (file, filename, uniqueId): PutObjectCommandInput => {
   const dateKey = dayjs().format('YY-MM-DD');
   return {
-    Bucket: 'stack-accounting-ccp-tworeceipts-bucket-dev',
+    Bucket: process.env.RECEIPTS_BUCKET_NAME,
     Key: `${uniqueId}_${filename}`,
     Body: file,
     // ContentType: 'application/pdf',
@@ -314,6 +382,13 @@ export const cardMappingParams = (value: string, index: string, column: string, 
   table: table,
 });
 
+export const cardMappingByCardNoParams = (value: string) => ({
+  index: 'CardNoIndex', // Assuming you have an index based on 'credit_card_no'
+  column: 'card_no',
+  value: value,
+  table: 'Credit_Card_Mappings',
+});
+
 export const TransacationsByCardNoParams = (value: string) => ({
   index: 'CardNoIndex', // Assuming you have an index based on 'credit_card_no'
   column: 'card_no',
@@ -321,6 +396,13 @@ export const TransacationsByCardNoParams = (value: string) => ({
   // projectionExpression: 'card_no', // Adjust based on what you need from the second table
   table: 'Transactions',
 });
+
+// export const TransacationsByTransactionIdParams = (value: string) => ({
+//   index: undefined,
+//   column: 'transaction_id',
+//   value: value,
+//   table: 'Transactions',
+// });
 
 export const transactionsByCardNo = (value: string) => ({
   index: 'CardNoIndex', // Assuming you have an index based on 'credit_card_no'
@@ -347,7 +429,7 @@ export const DynamoScanParams = (tableName: string): ScanCommandInput => {
  *
  * @returns {SendEmailCommandInput} An object containing the SES email parameters.
  */
-export const SESParams = (email): SendEmailCommandInput => ({
+export const SESParams = (email: string, count: number): SendEmailCommandInput => ({
   Destination: {
     ToAddresses: [`${email}`],
     CcAddresses: [],
@@ -357,16 +439,22 @@ export const SESParams = (email): SendEmailCommandInput => ({
     Body: {
       Html: {
         Charset: 'UTF-8',
-        Data: `Please upload a receipt for transaction made thanks!`,
+        Data: `
+          Please upload a receipt for the transaction made. Thanks!<br/>
+          Use this Link: <a href="https://receipt.appdev.fortecc.com/signin/employee">
+          https://receipt.appdev.fortecc.com/signin/employee</a><br/>
+          You have ${count} transaction(s) that require receipt upload.
+          Please log in to the system to upload the receipts.
+          `,
+               
       },
       Text: {
-        Charset: 'UTF-8',
-        Data: 'This is the message body in text format.',
+        Data: `This is the message body in text format.`,
       },
     },
     Subject: {
       Charset: 'UTF-8',
-      Data: 'Test email',
+      Data: 'Test email - From Development Environment',
     },
   },
   Source: 'noreply@fortecc.com', // Make sure this sender email is verified in SES
@@ -377,3 +465,23 @@ export const SESParams = (email): SendEmailCommandInput => ({
   // ReturnPathArn: '', // Optional: Add if you want to specify a return path ARN
   // SourceArn: '', // Optional: Specify a source ARN if you have one
 });
+
+
+
+
+
+export const FilterExpressionReviewReceiptParams = (isReviewedValue?: number, isReceiptUploadedValue?: number) => {
+  const conditions: string[] = [];
+  console.log("inside FilterExpressionReviewReceiptParams");
+  console.log('isReviewedValue', isReviewedValue);
+  console.log('isReceiptUploadedValue', isReceiptUploadedValue);
+  if (isReviewedValue !== undefined) {
+    conditions.push('isReviewed = :isReviewed');
+  }
+
+  if (isReceiptUploadedValue !== undefined) {
+    conditions.push('isReceiptUploaded = :isReceiptUploaded');
+  }
+
+  return conditions.length > 0 ? conditions.join(' AND ') : undefined;
+};
