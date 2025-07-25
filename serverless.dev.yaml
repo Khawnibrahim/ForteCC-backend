@@ -484,6 +484,7 @@ functions:
               - Authorization
               - Content-Type
             allowCredentials: false
+
 custom:
   customDomain:
     domainName: api.receipt.appdev.fortecc.com
