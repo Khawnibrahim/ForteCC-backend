@@ -399,21 +399,6 @@ functions:
               - Content-Type
             allowCredentials: false
 
-  scanTransactionWithUserName:
-    handler: dist/src/handler.scanTransactionWithUserProfileHandler
-    events:
-      - http:
-          path: /scanJoinTables
-          method: post
-          cors:
-            origins:
-              - '*'
-            headers:
-              - Authorization
-              - Content-Type
-            allowCredentials: false
-
-
   filterTransactions:
     handler: dist/src/handler.filterTransactionsHandler
     events:
@@ -507,15 +492,7 @@ custom:
     certificateName: 'api.receipt.app.fortecc.com'
     endpointType: 'regional'
 
-custom:
-  customDomain:
-    domainName: api.receipt.app.fortecc.com
-    basePath: ''
-    stage: ${opt:stage, 'prod'}
-    createRoute53Record: true
-    certificateName: 'api.receipt.app.fortecc.com'
-    endpointType: 'regional'
-
 plugins:
   - serverless-offline
   - serverless-domain-manager
+  

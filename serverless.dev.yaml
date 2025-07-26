@@ -399,7 +399,6 @@ functions:
               - Content-Type
             allowCredentials: false
 
-
   filterTransactions:
     handler: dist/src/handler.filterTransactionsHandler
     events:
