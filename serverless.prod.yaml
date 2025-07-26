@@ -1,14 +1,13 @@
 # Serverless Framework configuration file for AWS Lambda functions
-service: accounting-ccp-infra-prod
-
+service: stack-accounting-ccp
 
 provider:
   name: aws
   runtime: nodejs18.x
   region: us-east-1
-  stackName: stack-accounting-ccp-prod
+  stackName: stack-accounting-ccp
   environment:
-    RECEIPT_BUCKET_NAME: stack-accounting-ccp-tworeceipts-bucket-prod
+    RECEIPT_BUCKET_NAME: stack-accounting-ccp-two-receipts-bucket-prod
     BUCKET_NAME: ${self:provider.stackName}-bucket-${opt:stage, 'prod'}
     TRANSACTIONS_TABLE: Transactions
     CREDIT_CARD_MAPPINGS_TABLE: Credit_Card_Mappings
@@ -489,10 +488,9 @@ custom:
     basePath: ''
     stage: ${opt:stage, 'prod'}
     createRoute53Record: true
-    certificateName: 'api.receipt.app.fortecc.com'
+    certificateArn: arn:aws:acm:us-east-1:194722423385:certificate/e9556981-9d83-4cce-85a5-33a58ae3c823
     endpointType: 'regional'
 
 plugins:
   - serverless-offline
   - serverless-domain-manager
-  
