@@ -50,12 +50,10 @@ jobs:
           RECEIPTS_BUCKET_NAME: ${{ secrets.RECEIPTS_BUCKET_NAME }}
           TRANSACTION_FILE_BUCKET_NAME: ${{ secrets.TRANSACTION_FILE_BUCKET_NAME }}
         run: |
-          cat <<EOF > .env
-REGION=$REGION
-COGNITO_USER_POOL_ID=$COGNITO_USER_POOL_ID
-RECEIPTS_BUCKET_NAME=$RECEIPTS_BUCKET_NAME
-TRANSACTION_FILE_BUCKET_NAME=$TRANSACTION_FILE_BUCKET_NAME
-EOF
+          echo "REGION=$REGION" > .env
+          echo "COGNITO_USER_POOL_ID=$COGNITO_USER_POOL_ID" >> .env
+          echo "RECEIPTS_BUCKET_NAME=$RECEIPTS_BUCKET_NAME" >> .env
+          echo "TRANSACTION_FILE_BUCKET_NAME=$TRANSACTION_FILE_BUCKET_NAME" >> .env
 
       # Step 7️⃣  - Build the project (example: if using TypeScript)
       - name: Build the TypeScript project
