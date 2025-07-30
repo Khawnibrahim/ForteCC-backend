@@ -1,12 +1,14 @@
 # Serverless Framework configuration file for AWS Lambda functions
 service: stack-accounting-ccp
+frameworkVersion: ^3.40.0
 
 provider:
   name: aws
   runtime: nodejs18.x
   region: us-east-1
   stackName: stack-accounting-ccp
-  environment:
+  deploymentBucket:
+      blockPublicAccess: true  environment
     RECEIPT_BUCKET_NAME: stack-accounting-ccp-two-receipts-bucket-prod
     BUCKET_NAME: ${self:provider.stackName}-bucket-${opt:stage, 'prod'}
     TRANSACTIONS_TABLE: Transactions
