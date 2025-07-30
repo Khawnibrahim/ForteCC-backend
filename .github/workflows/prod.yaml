@@ -62,12 +62,7 @@ jobs:
         run: npm run build
 
       - name: Package the Serverless App
-        uses: serverless/github-action@v3.2
-        with:
-          args: package --config serverless.prod.yaml --stage prod
+        run: sls package --config serverless.prod.yaml --stage prod
 
-      # Step 8 - Deploy the project to AWS using the Serverless Framework
       - name: Deploy to AWS
-        uses: serverless/github-action@v3.2
-        with:
-          args: deploy --config serverless.prod.yaml --stage prod --verbose  # This is equivalent to running 'serverless deploy'
+        run: sls deploy --config serverless.prod.yaml --stage prod --verbose
