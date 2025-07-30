@@ -8,7 +8,7 @@ provider:
   region: us-east-1
   stackName: stack-accounting-ccp
   deploymentBucket:
-    name: stack-ccp-auth-serverlessdeploymentbucket-9ik2re4rzyad
+    name: stack-ccp-auth-serverless-deploymentbucket
 
   environment:
     RECEIPT_BUCKET_NAME: stack-accounting-ccp-tworeceipts-bucket-dev
