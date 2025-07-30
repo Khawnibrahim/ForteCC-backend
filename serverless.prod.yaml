@@ -8,7 +8,8 @@ provider:
   region: us-east-1
   stackName: stack-accounting-ccp
   deploymentBucket:
-      blockPublicAccess: true  
+    name: stack-accp-auth-serverlessdeploymentbucket-h1gwaucq2jjy
+    
   environment:
     RECEIPT_BUCKET_NAME: stack-accounting-ccp-two-receipts-bucket-prod
     BUCKET_NAME: ${self:provider.stackName}-bucket-${opt:stage, 'prod'}
