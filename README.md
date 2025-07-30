@@ -87,14 +87,12 @@ Here's an improved and expanded version of the API documentation:
 
 **Staging Environment**:
 ```bash
-sls deploy --config serverless.dev.yaml --stage dev \
-  --aws-profile XYZ_AdministratorAccess
+sls deploy --config serverless.dev.yaml --stage dev --aws-profile XYZ_AdministratorAccess
 ```
 
 **Production Environment**:
 ```bash
-sls deploy --config serverless.prod.yaml --stage prod \
-  --aws-profile XYZ_AdministratorAccess
+sls deploy --config serverless.prod.yaml --stage prod --aws-profile XYZ_AdministratorAccess
 ```
 
 <!-- **Deployment Architecture**:
