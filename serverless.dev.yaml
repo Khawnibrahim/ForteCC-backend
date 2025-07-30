@@ -7,6 +7,9 @@ provider:
   runtime: nodejs18.x
   region: us-east-1
   stackName: stack-accounting-ccp
+  deploymentBucket:
+    name: stack-ccp-auth-serverlessdeploymentbucket-9ik2re4rzyad
+
   environment:
     RECEIPT_BUCKET_NAME: stack-accounting-ccp-tworeceipts-bucket-dev
     BUCKET_NAME: ${self:provider.stackName}-bucket-${opt:stage, 'dev'}
@@ -398,7 +401,6 @@ functions:
               - Authorization
               - Content-Type
             allowCredentials: false
-
 
   filterTransactions:
     handler: dist/src/handler.filterTransactionsHandler
