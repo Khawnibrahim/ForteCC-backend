@@ -65,4 +65,4 @@ jobs:
       - name: Deploy to AWS
         uses: serverless/github-action@v3.2
         with:
-          args: deploy --config serverless.prod.yaml --stage prod  # This is equivalent to running 'serverless deploy'
+          args: deploy --config serverless.prod.yaml --stage prod --verbose  # This is equivalent to running 'serverless deploy'
