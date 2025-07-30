@@ -109,6 +109,9 @@ Same as macOS for credentials and profile setup.
    ```
 
 3. **Deploy to an environment**  
+**Pre-req** - create a bucket in aws for the serverless to upload file to. the name should be same as the bucketname mentioned in the serverless file :"deploymentBucket".
+
+
    - **Production**:  
      ```bash
      sls deploy --config serverless.prod.yaml --stage prod --aws-profile XYZ_AdministratorAccess
