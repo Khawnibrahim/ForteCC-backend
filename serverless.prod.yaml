@@ -1,6 +1,6 @@
 # Serverless Framework configuration file for AWS Lambda functions
 service: stack-accounting-ccp
-frameworkVersion: "^4.17.2"
+# frameworkVersion: "^4.17.2"
 
 provider:
   name: aws
