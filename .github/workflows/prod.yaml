@@ -58,8 +58,8 @@ jobs:
       # Step 7️⃣  - Build the project (example: if using TypeScript)
       - name: Build the TypeScript project
         run: | 
-          - npm run build
-          - npm install -g serverless@4=^4.17.2
+          npm run build
+          npm install -g serverless@4=^4.17.2
       # Note: Ensure that the build command is appropriate for your project 
 
       # Step 8 - Deploy the project to AWS using the Serverless Framework
