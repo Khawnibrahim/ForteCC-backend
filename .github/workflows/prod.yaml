@@ -54,13 +54,9 @@ jobs:
           echo "COGNITO_USER_POOL_ID=$COGNITO_USER_POOL_ID" >> .env
           echo "RECEIPTS_BUCKET_NAME=$RECEIPTS_BUCKET_NAME" >> .env
           echo "TRANSACTION_FILE_BUCKET_NAME=$TRANSACTION_FILE_BUCKET_NAME" >> .env
-
       # Step 7️⃣  - Build the project (example: if using TypeScript)
       - name: Build the TypeScript project
-        run: | 
-          npm run build
-          npm install -g serverless@^4.17.2
-      # Note: Ensure that the build command is appropriate for your project 
+        run: npm run build
 
       # Step 8 - Deploy the project to AWS using the Serverless Framework
       - name: Deploy to AWS
