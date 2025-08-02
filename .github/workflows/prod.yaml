@@ -42,10 +42,6 @@ jobs:
       - name: Install Dependencies
         run: npm install
 
-      # Step 6️⃣ - Build the project (example: if using TypeScript)
-      - name: Build the TypeScript project
-        run: npm run build
-
       # Step 6️⃣ - Create .env file with environment variables
       - name: Create .env file
         env:
@@ -53,6 +49,10 @@ jobs:
           COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
           RECEIPTS_BUCKET_NAME: ${{ secrets.RECEIPTS_BUCKET_NAME }}
           TRANSACTION_FILE_BUCKET_NAME: ${{ secrets.TRANSACTION_FILE_BUCKET_NAME }}
+
+      # Step 6️⃣ - Build the project (example: if using TypeScript)
+      - name: Build the TypeScript project
+        run: npm run build
 
       # Step 7️⃣ - Deploy the project to AWS using the Serverless Framework
       - name: Deploy to AWS

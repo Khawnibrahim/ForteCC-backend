@@ -7,12 +7,16 @@ provider:
   runtime: nodejs18.x
   region: us-east-1
   stackName: stack-accounting-ccp-prod
+  deploymentBucket:
+    name: stack-ccp-auth-serverless-deploymentbucket
+
   environment:
     RECEIPT_BUCKET_NAME: stack-accounting-ccp-tworeceipts-bucket-prod
     BUCKET_NAME: ${self:provider.stackName}-bucket-${opt:stage, 'prod'}
     TRANSACTIONS_TABLE: Transactions
     CREDIT_CARD_MAPPINGS_TABLE: Credit_Card_Mappings
     SES_SENDER_EMAIL: noreply@fortecc.com
+
   iamRoleStatements:
     # Permissions for DynamoDB
     - Effect: Allow
