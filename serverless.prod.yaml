@@ -511,15 +511,6 @@ custom:
     certificateName: 'api.receipt.app.fortecc.com'
     endpointType: 'regional'
 
-custom:
-  customDomain:
-    domainName: api.receipt.app.fortecc.com
-    basePath: ''
-    stage: ${opt:stage, 'prod'}
-    createRoute53Record: true
-    certificateName: 'api.receipt.app.fortecc.com'
-    endpointType: 'regional'
-
 plugins:
   - serverless-offline
   - serverless-domain-manager
