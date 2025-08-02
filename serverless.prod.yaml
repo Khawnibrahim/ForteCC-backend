@@ -11,7 +11,7 @@ provider:
     name: stack-ccp-auth-serverless-deploymentbucket-prod
     
   environment:
-    RECEIPT_BUCKET_NAME: stack-accounting-ccp-two-receipts-bucket-prod
+    RECEIPT_BUCKET_NAME: stack-accounting-ccp-tworeceipts-bucket-prod
     BUCKET_NAME: ${self:provider.stackName}-bucket-${opt:stage, 'prod'}
     TRANSACTIONS_TABLE: Transactions
     CREDIT_CARD_MAPPINGS_TABLE: Credit_Card_Mappings
