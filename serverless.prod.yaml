@@ -1,22 +1,22 @@
 # Serverless Framework configuration file for AWS Lambda functions
-service: accounting-ccp-infra-prod
-
+service: stack-accounting-ccp
+# frameworkVersion: "^4.17.2"
 
 provider:
   name: aws
   runtime: nodejs18.x
   region: us-east-1
-  stackName: stack-accounting-ccp-prod
+  stackName: stack-accounting-ccp
   deploymentBucket:
-    name: stack-ccp-auth-serverless-deploymentbucket
-
+    name: stack-ccp-auth-serverless-deploymentbucket-prod
+    
   environment:
     RECEIPT_BUCKET_NAME: stack-accounting-ccp-tworeceipts-bucket-prod
     BUCKET_NAME: ${self:provider.stackName}-bucket-${opt:stage, 'prod'}
     TRANSACTIONS_TABLE: Transactions
     CREDIT_CARD_MAPPINGS_TABLE: Credit_Card_Mappings
     SES_SENDER_EMAIL: noreply@fortecc.com
-
+  
   iamRoleStatements:
     # Permissions for DynamoDB
     - Effect: Allow
@@ -135,6 +135,8 @@ resources:
         BillingMode: PAY_PER_REQUEST
         StreamSpecification:
           StreamViewType: NEW_AND_OLD_IMAGES
+        PointInTimeRecoverySpecification:
+          PointInTimeRecoveryEnabled: true
         GlobalSecondaryIndexes:
           - IndexName: CardNoIndex
             KeySchema:
@@ -217,6 +219,8 @@ resources:
         BillingMode: PAY_PER_REQUEST
         StreamSpecification:
           StreamViewType: NEW_AND_OLD_IMAGES
+        PointInTimeRecoverySpecification:
+          PointInTimeRecoveryEnabled: true
         GlobalSecondaryIndexes:
           - IndexName: UserEmailIndex
             KeySchema:
@@ -403,21 +407,6 @@ functions:
               - Content-Type
             allowCredentials: false
 
-  scanTransactionWithUserName:
-    handler: dist/src/handler.scanTransactionWithUserProfileHandler
-    events:
-      - http:
-          path: /scanJoinTables
-          method: post
-          cors:
-            origins:
-              - '*'
-            headers:
-              - Authorization
-              - Content-Type
-            allowCredentials: false
-
-
   filterTransactions:
     handler: dist/src/handler.filterTransactionsHandler
     events:
@@ -508,9 +497,10 @@ custom:
     basePath: ''
     stage: ${opt:stage, 'prod'}
     createRoute53Record: true
-    certificateName: 'api.receipt.app.fortecc.com'
+    certificateName: api.receipt.app.fortecc.com
     endpointType: 'regional'
 
 plugins:
   - serverless-offline
   - serverless-domain-manager
+

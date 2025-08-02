@@ -58,6 +58,7 @@ This guide outlines how to configure Route 53, GoDaddy, Amplify, and API Gateway
   * A CNAME **name** and **value** for DNS validation.
 
 * Go to Route 53 → Hosted Zone `apidev.fortecc.com` and **add a CNAME record** with those details.
+* add the subdomain name as the Cname  and value : cname value.
 
 * Wait \~5 minutes for ACM to validate and issue the certificate.
 

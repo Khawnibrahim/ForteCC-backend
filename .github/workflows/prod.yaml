@@ -49,13 +49,15 @@ jobs:
           COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
           RECEIPTS_BUCKET_NAME: ${{ secrets.RECEIPTS_BUCKET_NAME }}
           TRANSACTION_FILE_BUCKET_NAME: ${{ secrets.TRANSACTION_FILE_BUCKET_NAME }}
-
-      # Step 6️⃣ - Build the project (example: if using TypeScript)
+        run: |
+          echo "REGION=$REGION" > .env
+          echo "COGNITO_USER_POOL_ID=$COGNITO_USER_POOL_ID" >> .env
+          echo "RECEIPTS_BUCKET_NAME=$RECEIPTS_BUCKET_NAME" >> .env
+          echo "TRANSACTION_FILE_BUCKET_NAME=$TRANSACTION_FILE_BUCKET_NAME" >> .env
+      # Step 7️⃣  - Build the project (example: if using TypeScript)
       - name: Build the TypeScript project
         run: npm run build
-
-      # Step 7️⃣ - Deploy the project to AWS using the Serverless Framework
       - name: Deploy to AWS
         uses: serverless/github-action@v3.2
         with:
-          args: deploy --config serverless.prod.yaml --stage prod  # This is equivalent to running 'serverless deploy'
+          args: deploy --config serverless.prod.yaml --stage prod --verbose
