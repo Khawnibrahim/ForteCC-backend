@@ -8,7 +8,7 @@ provider:
   region: us-east-1
   stackName: stack-accounting-ccp
   deploymentBucket:
-    name: stack-accp-auth-serverlessdeploymentbucket-h1gwaucq2jjy
+    name: stack-ccp-auth-serverless-deploymentbucket-prod
     
   environment:
     RECEIPT_BUCKET_NAME: stack-accounting-ccp-two-receipts-bucket-prod
@@ -497,7 +497,7 @@ custom:
     basePath: ''
     stage: ${opt:stage, 'prod'}
     createRoute53Record: true
-    certificateArn: arn:aws:acm:us-east-1:194722423385:certificate/e9556981-9d83-4cce-85a5-33a58ae3c823
+    certificateName: api.receipt.app.fortecc.com
     endpointType: 'regional'
 
 plugins:
