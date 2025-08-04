@@ -312,4 +312,14 @@ export class CardMappingService {
   //     throw error;
   //   }
   // }
+
+
+  async deleteCardMappingTable(mappingId: string): Promise<any> {
+    if (!mappingId) {
+      throw new Error('Mapping ID is required to delete a record.');
+    }
+    console.info(`Deleting mapping with ID: ${mappingId}`);
+    return await this.repository.removeItem('Credit_Card_Mappings', 'mapping_id', mappingId);
+  }
+
 }
