@@ -268,7 +268,7 @@ functions:
       TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE}
     timeout: 15
 
-  # Lambda for listening to DynamoDB stream events (inserts on Card_Mappings_table)
+  # Lambda for listening to DynamoDB stream events (inserts on Card_Mappings_table triggers: changes to Transactions_table)
   processCardMappings:
     handler: dist/src/handler.handleMappingsDynamoDBStream
     events:
@@ -281,8 +281,9 @@ functions:
     environment:
       CREDIT_CARD_MAPPINGS_TABLE: ${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
       TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE} # Table to update
- 
-   # Lambda for listening to DynamoDB stream events (inserts on Transactoins_table)
+    timeout: 30 # Increased timeout for stream processing
+
+   # Lambda for listening to DynamoDB stream events (insert new csv to Transactions_table triggers: changes to Card_Mappings_table)
   processNewTransactions:
     handler: dist/src/handler.handleTransactionDynamoDBStream
     events:
@@ -295,6 +296,7 @@ functions:
     environment:
       CREDIT_CARD_MAPPINGS_TABLE: ${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
       TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE} # Table to update
+    timeout: 30 # Increased timeout for stream processing
  
   # lambda for processessing receipts from s3
   processReceipts:
