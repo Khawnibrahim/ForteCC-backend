@@ -160,14 +160,15 @@ export class CardMappingService {
     console.log(`🗑️ Removing user attributes from transactions for card_no: ${cardNo}`);
     const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
     const removePromises = transactions.Items.map((transaction) =>
-      this.repository.removeAttr('Transactions', 'transaction_id', transaction.transaction_id.S, [
+      // if the transactions isReviewed is true, we don't remove the user_name and email
+      transaction.isReviewed.N === '1' ? Promise.resolve() : this.repository.removeAttr('Transactions', 'transaction_id', transaction.transaction_id.S, [
         'user_name',
         'email',
         'company',
       ]),
     );
     await Promise.all(removePromises);
-    console.log(`✅ Successfully removed user attributes from ${transactions.Items.length} transactions`);
+    console.log(`✅ Successfully removed user attributes from transactions`);
   }
 
   // Keep the old method name for backward compatibility
