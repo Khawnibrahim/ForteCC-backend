@@ -135,6 +135,12 @@ export class CardMappingService {
 
     const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
     const updatePromises = transactions.Items.map((transaction) => {
+      // if the transactions isReviewed is true, we don't update the user_name and email
+      if (transaction.isReviewed.N === '1') {
+        console.log(`Skipping transaction ${transaction.transaction_id.S} as it is already reviewed.`);
+        return Promise.resolve();
+      }
+      
       const transactionId = transaction.transaction_id.S;
       const updateData: Record<string, {S: string}> = {};
       // Prepare the update data based on the provided userName and email
