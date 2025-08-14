@@ -30,6 +30,7 @@ provider:
         - dynamodb:DescribeStream
         - dynamodb:GetRecords
         - dynamodb:GetShardIterator
+        - dynamodb:DeleteItem
       Resource:
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/CardNoIndex
@@ -360,6 +361,21 @@ functions:
       CREDIT_CARD_MAPPINGS_TABLE: ${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
     timeout: 15
 
+  # Lambda for deleting credit card mappings
+  deleteCreditCardMappings:
+    handler: dist/src/handler.deleteCreditCardMappingsHandler
+    events:
+      - http:
+          path: /credit-card-mappings/delete/{mappingId}
+          method: delete
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
   fetchTransactions:
     handler: dist/src/handler.fetchTransactionsHandler
     events:
@@ -493,7 +509,7 @@ custom:
     basePath: ''
     stage: ${opt:stage, 'dev'}
     createRoute53Record: true
-    certificateName: 'api.receipt.appdev.fortecc.com'
+    certificateArn: 'arn:aws:acm:us-east-1:846365041524:certificate/c2014e9a-5354-417b-b308-73eb91306900'
     endpointType: 'regional'
 
 plugins:
