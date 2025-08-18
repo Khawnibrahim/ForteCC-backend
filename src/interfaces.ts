@@ -195,7 +195,7 @@ export interface ISESCommandFactory {
    * @param {number} count - The number of transactions requiring receipt upload
    * @returns {SendEmailCommand} A new SendEmailCommand instance.
    */
-  create(email: string, count: number): SendEmailCommand;
+  create(email: string, count: number, transactionDetails: any[]): SendEmailCommand;
 }
 
 /**
