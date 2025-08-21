@@ -174,3 +174,4 @@ export const notificationsService: INotificationsService = container.resolve(Not
 export const receiptsService: IReceiptsService = container.resolve(ReceiptsService);
 
 export const transactionsService: any = container.resolve(TransactionsService);
+

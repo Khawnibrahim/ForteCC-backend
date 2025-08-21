@@ -28,12 +28,12 @@ This guide outlines how to configure Route 53, GoDaddy, Amplify, and API Gateway
 
 ---
 
-## 2️⃣ Amplify Setup (`receipt.apidev.fortecc.com`)
+## 2️⃣ Amplify Setup (`receipt.appdev.fortecc.com`)
 
 * In the **AWS Amplify Console**, add a **custom domain**:
 
   ```
-  receipt.apidev.fortecc.com
+  receipt.appdev.fortecc.com
   ```
 
 * Amplify will **automatically**:

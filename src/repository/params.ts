@@ -14,6 +14,7 @@ import {
   AttributeValue,
   QueryCommandInput,
   ScanCommandInput,
+  DeleteItemCommandInput,
 } from '@aws-sdk/client-dynamodb';
 import {SendEmailCommandInput} from '@aws-sdk/client-ses';
 import {marshall} from '@aws-sdk/util-dynamodb';
@@ -292,6 +293,18 @@ export const DynamoRemoveParams = (
     ExpressionAttributeNames,
   };
 };
+
+
+export const DynamoDeleteParams = (
+  tableName: string,
+  keyName: string,
+  keyValue: string
+): DeleteItemCommandInput => ({
+  TableName: tableName,
+  Key: {
+    [keyName]: { S: keyValue },
+  },
+});
 
 // export const DynamoPatchParams = (
 //   keyName: string,

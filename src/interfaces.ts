@@ -310,6 +310,7 @@ export interface ICardMappingService {
   manageDynamodbStream(oldImage: any, newImage: any, record: any): Promise<void>;
   checkAttrChange(oldImage: any, newImage: any);
   // getRecordsByJoinValues(joinValues: string[]): Promise<any[]>;
+  deleteCardMappingTable(mappingId: string): Promise<UpdateItemCommandOutput>;
 }
 /**
  * Service for handling Notifications.
@@ -409,6 +410,7 @@ export interface IRepository {
   updateTransactionsWithUserName(transactions: any, item: any): Promise<any>;
   removeAttr(tableName: string, idType: string, id: string, removeAttrs: string[]);
   scanItemsWithRange(params: any): Promise<any>
+  removeItem(tableName: string, idType: string, id: string): Promise<UpdateItemCommandOutput>;
 }
 
 /**

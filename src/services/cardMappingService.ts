@@ -70,12 +70,20 @@ export class CardMappingService {
       .map((key) => key);
   }
 
+  /**
+   * 
+   * @param oldImage 
+   * @param newImage 
+   * @param eventName 
+   * changes are in Card_Mappings table {add new records, deleted item}, so we need to update the transactions table
+   * @returns 
+   */
   async manageDynamodbStream(oldImage?: any, newImage?: any, eventName?: string): Promise<void> {
-    const newUserName = newImage.user_name?.S;
-    const newEmail = newImage.email?.S;
-    const newCardNo = newImage?.card_no?.S;
-    const newCompany = newImage?.company?.S;
-    const oldCardNo = oldImage?.card_no?.S;
+  const newUserName = newImage?.user_name?.S ?? '';
+  const newEmail    = newImage?.email?.S     ?? '';
+  const newCardNo   = newImage?.card_no?.S   ?? null;
+  const newCompany  = newImage?.company?.S   ?? '';
+  const oldCardNo   = oldImage?.card_no?.S   ?? null;
     switch (eventName) {
       // if the event is an INSERT, add the user_name to the transactions
       case 'INSERT':
@@ -100,9 +108,14 @@ export class CardMappingService {
           newCompany
         );
         break;
-      // if the event is a REMOVE, no action is needed
+      // if the event is a REMOVE, remove user_name, email, and company from all transactions with this card_no
       case 'REMOVE':
-        console.log('Detected REMOVE event, no action needed.');
+        console.log('Detected REMOVE event, removing user attributes from transactions.');
+        if (oldCardNo) {
+          await this.removeUserAttributesFromCard(oldCardNo);
+        } else {
+          console.log('⚠️ No card_no found in oldImage, skipping REMOVE processing.');
+        }
         break;
       default:
         console.log(`Unhandled event type: ${eventName}`);
@@ -122,6 +135,12 @@ export class CardMappingService {
 
     const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
     const updatePromises = transactions.Items.map((transaction) => {
+      // if the transactions isReviewed is true, we don't update the user_name and email
+      if (transaction.isReviewed.N === '1') {
+        console.log(`Skipping transaction ${transaction.transaction_id.S} as it is already reviewed.`);
+        return Promise.resolve();
+      }
+      
       const transactionId = transaction.transaction_id.S;
       const updateData: Record<string, {S: string}> = {};
       // Prepare the update data based on the provided userName and email
@@ -142,15 +161,25 @@ export class CardMappingService {
     console.log('✅ Successfully updated transactions with new user_name.');
   }
 
-  async removeUserNameFromCard(cardNo: string): Promise<void> {
+  async removeUserAttributesFromCard(cardNo: string): Promise<void> {
     if (!cardNo) return;
+    console.log(`🗑️ Removing user attributes from transactions for card_no: ${cardNo}`);
     const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
     const removePromises = transactions.Items.map((transaction) =>
-      this.repository.removeAttr('Transactions', 'transaction_id', transaction.transaction_id.S, [
+      // if the transactions isReviewed is true, we don't remove the user_name and email
+      transaction.isReviewed.N === '1' ? Promise.resolve() : this.repository.removeAttr('Transactions', 'transaction_id', transaction.transaction_id.S, [
         'user_name',
+        'email',
+        'company',
       ]),
     );
     await Promise.all(removePromises);
+    console.log(`✅ Successfully removed user attributes from transactions`);
+  }
+
+  // Keep the old method name for backward compatibility
+  async removeUserNameFromCard(cardNo: string): Promise<void> {
+    return this.removeUserAttributesFromCard(cardNo);
   }
 
   async processCardMappingUpdate(
@@ -312,4 +341,14 @@ export class CardMappingService {
   //     throw error;
   //   }
   // }
+
+
+  async deleteCardMappingTable(mappingId: string): Promise<any> {
+    if (!mappingId) {
+      throw new Error('Mapping ID is required to delete a record.');
+    }
+    console.info(`Deleting mapping with ID: ${mappingId}`);
+    return await this.repository.removeItem('Credit_Card_Mappings', 'mapping_id', mappingId);
+  }
+
 }
