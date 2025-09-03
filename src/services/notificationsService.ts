@@ -92,6 +92,62 @@ export class NotificationsService implements INotificationsService {
     return filteredRecords;
   }
 
+/**
+ * Groups DynamoDB transaction items by card number.
+ * 
+ * @param items DynamoDB items (from query/scan)
+ * @returns Map of card_no -> array of transaction details
+ */
+private groupTransactionsByCardNo(items: any[]): Map<string, any[]> {
+  const groupedData = new Map<string, any[]>();
+
+  for (const item of items) {
+    if (!item.card_no) {
+      console.warn('Skipping item with missing card_no:', item);
+      continue;
+    }
+
+    const cardNo = item.card_no.S;
+
+    if (!groupedData.has(cardNo)) {
+      groupedData.set(cardNo, []);
+    }
+
+    groupedData.get(cardNo)!.push({
+      isReviewed: Number(item.isReviewed?.N ?? 0),
+      transactionDate: item.transaction_date?.S ?? '',
+      postedDate: item.posted_date?.S ?? '',
+      description: item.description?.S ?? '',
+      amount: Number(item.amount?.N ?? 0),
+      email: item.email?.S ?? '',
+      userName: item.user_name?.S ?? '',
+      isReceiptUploaded: Number(item.isReceiptUploaded?.N ?? 0),
+      isFormSubmitted: Number(item.isFormSubmitted?.N ?? 0),
+      category: item.category?.S ?? '',
+      company: item.company?.S ?? '',
+    });
+  }
+
+  return groupedData;
+}
+
+
+
+/**
+ * Build email counts for sending notifications
+ */
+private buildEmailCounts(
+  filteredRecords: any[],
+): [string, number, any[]][] {
+  return filteredRecords.map((record) => [
+    record.email,
+    record.usageCount || 0,
+    record.transactionDetails || [],
+  ]);
+}
+
+
+
   /**
    * Process notifications and fetch records from DynamoDB with users who have not uploaded the receipt.
    */
@@ -105,60 +161,10 @@ export class NotificationsService implements INotificationsService {
       console.info('No transactions found with isReceiptUploaded=false');
       return;
     }
-    // // group transactions by card number and extract relevant details
-    // const groupedData = transactions.Items.reduce((acc, item) => {
-    //   const cardNo = item.card_no.S;
 
-    //   // Create the entry if it doesn't exist
-    //   if (!acc[cardNo]) {
-    //     acc[cardNo] = [];
-    //   }
-
-    //   // Push relevant details
-    //   acc[cardNo].push({
-    //     isReviewed: Number(item.isReviewed.N),
-    //     transactionDate: item.transaction_date.S,
-    //     postedDate: item.posted_date.S,
-    //     description: item.description.S,
-    //     amount: Number(item.amount.N),
-    //     email: item.email.S,
-    //     userName: item.user_name.S,
-    //     isReceiptUploaded: Number(item.isReceiptUploaded.N),
-    //     isFormSubmitted: Number(item.isFormSubmitted.N),
-    //     category: item.category.S,
-    //     company: item.company.S
-    //   });
-
-    //   return acc;
-    // }, {});
     // Group transactions by card number and extract relevant details
 
-    const groupedData = new Map<string, any[]>();
-    for (const item of transactions.Items) {
-      console.log('item:', item);
-      if (!item.card_no) {
-        console.warn('Skipping item with missing card_no:', item);
-        continue; // Skip items without card_no
-      }
-      const cardNo = item.card_no.S;
-      if (!groupedData.has(cardNo)) {
-        groupedData.set(cardNo, []);
-      }
-      groupedData.get(cardNo).push({
-        isReviewed: Number(item.isReviewed?.N ?? 0),
-        transactionDate: item.transaction_date?.S ?? '',
-        postedDate: item.posted_date?.S ?? '',
-        description: item.description?.S ?? '',
-        amount: Number(item.amount?.N ?? 0),
-        email: item.email?.S ?? '', //safe if missing
-        userName: item.user_name?.S ?? '', //safe if missing
-        isReceiptUploaded: Number(item.isReceiptUploaded?.N ?? 0),
-        isFormSubmitted: Number(item.isFormSubmitted?.N ?? 0),
-        category: item.category?.S ?? '',
-        company: item.company?.S ?? '', //safe if missing
-      });
-    }
-
+    const groupedData = this.groupTransactionsByCardNo(transactions.Items);
     console.log('groupedData:', JSON.stringify(Array.from(groupedData.entries()), null, 2));
     const allRecords = await this.getAllRecords(); // Fetch all records from the table ccmapping
     console.log('allRecords:', allRecords); // list of card numbers from card mapping table
@@ -166,11 +172,13 @@ export class NotificationsService implements INotificationsService {
     const filteredRecords = this.filterRecordsByCreditNos(allRecords, creditCardNos, groupedData);
     console.log('filteredRecords:', filteredRecords); // list of card number from card mapping table
     // Count transactions per email
-    const emailCounts: [string, number, any[]][] = filteredRecords.map((record) => [
-      record.email,
-      record.usageCount || 0,
-      record.transactionDetails || [],
-    ]);
+    // const emailCounts: [string, number, any[]][] = filteredRecords.map((record) => [
+    //   record.email,
+    //   record.usageCount || 0,
+    //   record.transactionDetails || [],
+    // ]);
+    const emailCounts = this.buildEmailCounts(filteredRecords);
+
     // Send one email with all the information
     await this.sendEmail(emailCounts);
   }
