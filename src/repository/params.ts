@@ -19,7 +19,6 @@ import {
 import {SendEmailCommandInput} from '@aws-sdk/client-ses';
 import {marshall} from '@aws-sdk/util-dynamodb';
 
-
 /**
  * All the rows with their index names in all the tables.
  */
@@ -106,17 +105,17 @@ export const DynamoScanWithRangeParams = (
   endValue: any,
 ): ScanCommandInput => {
   // Function to determine the type of the value and return the appropriate DynamoDB attribute value
-    const determineType = (value: any): AttributeValue => {
+  const determineType = (value: any): AttributeValue => {
     if (typeof value === 'number') {
-      return { N: value.toString() }; // DynamoDB expects numbers as strings in the `N` format
+      return {N: value.toString()}; // DynamoDB expects numbers as strings in the `N` format
     }
-    return { S: value.toString() }; // Default to string (`S`) if not a number
+    return {S: value.toString()}; // Default to string (`S`) if not a number
   };
   console.log('startValue', startValue);
   console.log('endValue', endValue);
   console.log('typeof startValue', typeof startValue);
   console.log('typeof endValue', typeof endValue);
- 
+
   const startAttr: AttributeValue = determineType(startValue);
   const endAttr: AttributeValue = determineType(endValue);
   console.log('startAttr', startAttr);
@@ -128,8 +127,8 @@ export const DynamoScanWithRangeParams = (
     FilterExpression: `${fieldName} BETWEEN :start AND :end`,
     ExpressionAttributeValues: {
       ':start': startAttr,
-      ':end': endAttr
-    }
+      ':end': endAttr,
+    },
   };
 };
 
@@ -378,6 +377,17 @@ export const transactionParams = {
   projectionExpression: 'card_no', // Adjust based on what you need from the second table
   table: 'Transactions',
 };
+export const transactionParamsDetails = {
+  index: 'ReceiptStatusIndex', // Assuming you have an index based on 'credit_card_no'
+  column: 'isReceiptUploaded',
+  value: 0,
+  projectionExpression: undefined, // Adjust based on what you need from the second table
+  table: 'Transactions',
+  filterExpression: 'isReviewed = :isReviewed',
+  expressionAttributeValues: {
+    ':isReviewed': {N: '0'}, // Assuming isReviewed is a number
+  },
+};
 
 export const cardMappingByEmailParams = (value: string) => ({
   index: 'UserEmailIndex', // Assuming you have an index based on 'credit_card_no'
@@ -442,7 +452,11 @@ export const DynamoScanParams = (tableName: string): ScanCommandInput => {
  *
  * @returns {SendEmailCommandInput} An object containing the SES email parameters.
  */
-export const SESParams = (email: string, count: number): SendEmailCommandInput => ({
+export const SESParams = (
+  email: string,
+  count: number,
+  transactionDetails: any[],
+): SendEmailCommandInput => ({
   Destination: {
     ToAddresses: [`${email}`],
     CcAddresses: [],
@@ -454,12 +468,36 @@ export const SESParams = (email: string, count: number): SendEmailCommandInput =
         Charset: 'UTF-8',
         Data: `
           Please upload a receipt for the transaction made. Thanks!<br/>
-          Use this Link: <a href="https://receipt.app.fortecc.com/signin/employee">
-          https://receipt.app.fortecc.com/signin/employee</a><br/>
+          Use this Link: <a href="${process.env.DOMAIN}">${process.env.DOMAIN}</a><br/>
           You have ${count} transaction(s) that require receipt upload.
-          Please log in to the system to upload the receipts.
-          `,
-               
+        Please log in to the system to upload the receipts.<br/><br/>
+          <table border="1" cellpadding="5" cellspacing="0" style="border-collapse: collapse;">
+            <thead>
+              <tr>
+                <th>Company</th>
+                <th>Amount</th>
+                <th>Posted Date</th>
+                <th>Category</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${transactionDetails
+                .map(
+                  (detail) => `
+                  <tr>
+                    <td>${detail.company}</td>
+                    <td>${detail.amount}</td>
+                    <td>${detail.postedDate}</td>
+                    <td>${detail.category}</td>
+                    <td>${detail.description}</td>
+                  </tr>
+                `,
+                )
+                .join('')}
+            </tbody>
+          </table>
+        `,
       },
       Text: {
         Data: `This is the message body in text format.`,
@@ -467,7 +505,7 @@ export const SESParams = (email: string, count: number): SendEmailCommandInput =
     },
     Subject: {
       Charset: 'UTF-8',
-      Data: 'Test email - From Production Environment',
+      Data: `Test email - From ${process.env.ENVIRONMENT} Environment`,
     },
   },
   Source: 'noreply@fortecc.com', // Make sure this sender email is verified in SES
@@ -479,13 +517,12 @@ export const SESParams = (email: string, count: number): SendEmailCommandInput =
   // SourceArn: '', // Optional: Specify a source ARN if you have one
 });
 
-
-
-
-
-export const FilterExpressionReviewReceiptParams = (isReviewedValue?: number, isReceiptUploadedValue?: number) => {
+export const FilterExpressionReviewReceiptParams = (
+  isReviewedValue?: number,
+  isReceiptUploadedValue?: number,
+) => {
   const conditions: string[] = [];
-  console.log("inside FilterExpressionReviewReceiptParams");
+  console.log('inside FilterExpressionReviewReceiptParams');
   console.log('isReviewedValue', isReviewedValue);
   console.log('isReceiptUploadedValue', isReceiptUploadedValue);
   if (isReviewedValue !== undefined) {

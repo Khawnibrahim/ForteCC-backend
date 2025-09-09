@@ -167,8 +167,8 @@ export class SESCommandFactory {
    * @param {number} count - The number of transactions requiring receipt upload
    * @returns {SendEmailCommand} A new SendEmailCommand instance.
    */
-  create(email: string, count: number): SendEmailCommand {
-    const params: SendEmailCommandInput = SESParams(email, count);
+  create(email: string, count: number, transactionDetails: any[]): SendEmailCommand {
+    const params: SendEmailCommandInput = SESParams(email, count, transactionDetails);
     return new SendEmailCommand(params);
   }
 }
