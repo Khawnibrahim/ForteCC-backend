@@ -505,7 +505,7 @@ export const SESParams = (
     },
     Subject: {
       Charset: 'UTF-8',
-      Data: `Test email - From ${process.env.ENVIRONMENT} Environment`,
+      Data: `Action Required: Upload Receipts for ${count} Transaction(s)`,
     },
   },
   Source: 'noreply@fortecc.com', // Make sure this sender email is verified in SES
