@@ -20,6 +20,8 @@ import {
   QueryCommandInput,
   AttributeValue,
   BatchGetItemCommand,
+  DeleteItemCommand, 
+  DeleteItemCommandOutput,
 } from '@aws-sdk/client-dynamodb'; // Import the BatchWriteItemCommand
 import {
   S3Params,
@@ -30,6 +32,7 @@ import {
   DynamoPatchParams,
   DynamoScanParams,
   DynamoRemoveParams,
+  DynamoDeleteParams,
 } from './params';
 import {unmarshall} from '@aws-sdk/util-dynamodb';
 
@@ -160,6 +163,31 @@ export class Repository {
       return await this.dynamoClient.send(command);
     } catch (err) {}
   }
+
+   /**
+   * Removes an item from DynamoDB.
+   * 'Credit_Card_Mappings', 'mapping_id', mappingId
+   *
+   * @returns {Promise<UpdateItemCommandOutput>} - A Promise that resolves to the removal result.
+   */
+  
+  async removeItem(
+  tableName: string,
+  keyName: string,    // e.g., 'mappingId'
+  keyValue: string
+): Promise<DeleteItemCommandOutput> {
+  try {
+    const params = DynamoDeleteParams(tableName, keyName, keyValue);
+    console.log('params', params);
+    const command = new DeleteItemCommand(params); // or use your factory if you have one
+    console.log('command', command);
+    console.info(`Deleting item with ${keyName}: ${keyValue}...`);
+    return await this.dynamoClient.send(command);
+  } catch (err: any) {
+    throw new Error(`Error while trying to delete item: ${err.message}`);
+  }
+}
+
 
   /**
    * Writes a batch of items to DynamoDB.
@@ -297,6 +325,6 @@ export class Repository {
     catch (err) {
       throw new Error(`Error while scanning items: ${err.message}`);
     }
-  }
+  }  
 
 }

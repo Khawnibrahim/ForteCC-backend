@@ -193,21 +193,51 @@ export const handleTransactionDynamoDBStream = async (event: any): Promise<void>
   }
 };
 
+
+/**
+ * 
+ * @param event 
+ * Changes are in Card_Mappings table, so we need to update the transactions table
+ */
 export const handleMappingsDynamoDBStream = async (event: any): Promise<void> => {
   try {
-    console.log('event in handleMappingsDynamoDBStream:', event);
+    console.log('🚀 handleMappingsDynamoDBStream triggered');
+    console.log('📋 Full event:', JSON.stringify(event, null, 2));
+    
     const record = event.Records[0];
     if (!record) {
-      console.error('No DynamoDB record found');
+      console.error('❌ No DynamoDB record found in event');
+      return;
     }
-    console.log('record', event.Records[0]);
+    
+    console.log('📝 Processing record:', {
+      eventName: record.eventName,
+      eventID: record.eventID,
+      eventVersion: record.eventVersion,
+      eventSource: record.eventSource,
+      awsRegion: record.awsRegion,
+      dynamodb: {
+        ApproximateCreationDateTime: record.dynamodb.ApproximateCreationDateTime,
+        Keys: record.dynamodb.Keys,
+        NewImage: record.dynamodb.NewImage,
+        OldImage: record.dynamodb.OldImage,
+        SequenceNumber: record.dynamodb.SequenceNumber,
+        SizeBytes: record.dynamodb.SizeBytes,
+        StreamViewType: record.dynamodb.StreamViewType
+      }
+    });
+    
     await cardMappingService.manageDynamodbStream(
       record.dynamodb.OldImage,
       record.dynamodb.NewImage,
       record.eventName,
     );
+    
+    console.log('✅ handleMappingsDynamoDBStream completed successfully');
   } catch (err) {
-    console.error('Error processing DynamoDB Stream:', err.message);
+    console.error('❌ Error processing DynamoDB Stream:', err);
+    console.error('❌ Error stack:', err.stack);
+    throw err; // Re-throw to ensure Lambda marks the invocation as failed
   }
 };
 
@@ -341,6 +371,24 @@ export const creditCardMappingsHandler = async (
     if (err instanceof ValidationError) {
       return createErrorResponse(400, err.message);
     }
+    return createErrorResponse(500, 'Internal Server Error');
+  }
+};
+
+
+export const deleteCreditCardMappingsHandler = async (
+  event: APIGatewayProxyEvent,
+): Promise<APIGatewayProxyResult> => {
+  try {
+    console.log('event in deleteCreditCardMappingsHandler:', event);
+    // await jwtAuthMiddleware(event);
+    const mappingId = event.pathParameters.mappingId;
+    console.log('mappingId in deleteCreditCardMappingsHandler:', mappingId);
+    const result = await cardMappingService.deleteCardMappingTable(mappingId);
+    console.log('result in deleteCreditCardMappingsHandler:', result);
+    return createSuccessResponse(200, result);
+  } catch (err) {
+    console.error(`Error processing deleteCreditCardMappingsHandler:`, err);
     return createErrorResponse(500, 'Internal Server Error');
   }
 };

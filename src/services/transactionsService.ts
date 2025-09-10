@@ -229,6 +229,15 @@ export class TransactionsService {
   //   return await this.repository.queryItemsWithIndex(queryParams);
   // }
 
+
+
+  /**
+   * 
+   * @param oldImage 
+   * @param newImage 
+   * @param eventName 
+   * changes are in Transaction table(add new records), so we need to update the transactions table with cardmapping table
+   */
   async manageDynamodbStream(oldImage?: any, newImage?: any, eventName?: string): Promise<void> {
     const transactionId = newImage?.transaction_id?.S;
     const cardno = newImage?.card_no?.S;
