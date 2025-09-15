@@ -15,7 +15,10 @@ provider:
     BUCKET_NAME: ${self:provider.stackName}-bucket-${opt:stage, 'dev'}
     TRANSACTIONS_TABLE: Transactions
     CREDIT_CARD_MAPPINGS_TABLE: Credit_Card_Mappings
+    COSTCODE_GLACCOUNTS_TABLE: CostCode_GLAccounts
+    JOB_SITE_TABLE: Job_Site
     SES_SENDER_EMAIL: noreply@fortecc.com
+
   iamRoleStatements:
     # Permissions for DynamoDB
     - Effect: Allow
@@ -47,6 +50,8 @@ provider:
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/UserEmailIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/UserNameIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/CardNoIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.COSTCODE_GLACCOUNTS_TABLE}
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.JOB_SITE_TABLE}
 
     # Permissions for S3
     - Effect: Allow
@@ -236,6 +241,31 @@ resources:
                 KeyType: HASH
             Projection:
               ProjectionType: ALL
+
+    CostCodeGLAccountsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.COSTCODE_GLACCOUNTS_TABLE}
+        AttributeDefinitions:
+          - AttributeName: cost_code
+            AttributeType: S
+        KeySchema:
+          - AttributeName: cost_code
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+
+    JobSiteTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.JOB_SITE_TABLE}
+        AttributeDefinitions:
+          - AttributeName: job_id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: job_id
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+
 ##################
 #      OUTPUTS   #
 ##################
@@ -252,6 +282,15 @@ resources:
       Value: !Ref CreditCardMappingsTable
       Export:
         Name: CreditCardMappingsTableName
+    CostCodeGLAccountsTableName:
+      Value: !Ref CostCodeGLAccountsTable
+      Export:
+        Name: CostCodeGLAccountsTableName
+    JobSiteTableName:
+      Value: !Ref JobSiteTable
+      Export:
+        Name: JobSiteTableName
+      
 #############################
 #       LAMBDA FUNCTIONS    #
 #############################
