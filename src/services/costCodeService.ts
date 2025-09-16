@@ -1,0 +1,44 @@
+import {inject, injectable} from 'tsyringe';
+import {IRepository} from '../interfaces';
+import {
+  cardMappingByEmailParams,
+  cardMappingParams,
+  TransacationsByCardNoParams,
+  DynamoQueryWithIndexParamsString,
+} from '../repository/params';
+import {AttributeValue} from '@aws-sdk/client-dynamodb';
+import {ValidationError} from '../errors';
+import {unmarshall} from '@aws-sdk/util-dynamodb';
+
+/**
+ * Service for handling file uploads to S3.
+ */
+@injectable()
+export class CostCodeService {
+  constructor(@inject(IRepository) private repository: IRepository) {}
+
+  /**
+   * Populates CostCode Mapping Table.
+   * @param item The item to be uploaded.
+   * @returns A Promise that resolves to the PutObjectCommandOutput.
+   */
+  async populateCostCodeTable(item: any): Promise<any> {
+    if (!item.cost_code || !item.gl_account) {
+      throw new Error('Cost code and GL accounts are required fields.');
+    }
+    let params: {
+      costcode: string;
+      gl_accounts: string[];
+    } = {
+      costcode: item.cost_code,
+      gl_accounts: item.gl_account,
+    };
+    console.log('params in populateCostCodeTable:', params);
+    
+    // await this.checkUniqueAttr(params);
+    // Insert only if costcode and gl_accounts are all unique
+    console.info(`Inserting new item...`, item);
+    return await this.repository.writeItemCostCode(item);
+  }
+
+}

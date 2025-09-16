@@ -215,7 +215,6 @@ resources:
             AttributeType: S
           - AttributeName: card_no
             AttributeType: S
-            
         KeySchema:
           - AttributeName: mapping_id
             KeyType: HASH
@@ -543,6 +542,34 @@ functions:
               - Authorization
               - Content-Type
             allowCredentials: false
+
+  # Lambda for processing cost code mappings
+  manageCostCodeMappings:
+    handler: dist/src/handler.costCodeMappingsHandler
+    events:
+      - http:
+          path: /costcode-mappings
+          method: post
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+      - http:
+          path: /costcode-mappings/{mappingId}
+          method: patch
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+    environment:
+      CREDIT_CARD_MAPPINGS_TABLE: ${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
+    timeout: 15
 
 custom:
   customDomain:
