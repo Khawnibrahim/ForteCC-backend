@@ -332,7 +332,7 @@ export interface ICostCodeService {
    * @returns A Promise that resolves when the processing is complete.
    */
   populateCostCodeTable(item: any): Promise<PutItemCommandOutput>;
-
+  deleteCostCodeTable(mappingId: string): Promise<UpdateItemCommandOutput>;
 }
 
 /**

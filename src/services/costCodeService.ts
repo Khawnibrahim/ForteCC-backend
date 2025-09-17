@@ -41,4 +41,11 @@ export class CostCodeService {
     return await this.repository.writeItemCostCode(item);
   }
 
+    async deleteCostCodeTable(mappingId: string): Promise<any> {
+    if (!mappingId) {
+      throw new Error('Mapping ID is required to delete a record.');
+    }
+    console.info(`Deleting mapping with ID: ${mappingId}`);
+    return await this.repository.removeItem('CostCode_GLAccounts', 'cost_code', mappingId);
+  }
 }
