@@ -38,4 +38,13 @@ export class JobSiteService {
     console.info(`Inserting new item...`, item);
     return await this.repository.writeItemJobSite(item);
   }
+
+async deleteJobSiteTable(mappingId: string): Promise<any> {
+    if (!mappingId) {
+      throw new Error('Mapping ID is required to delete a record.');
+    }
+    console.info(`Deleting mapping with ID: ${mappingId}`);
+    return await this.repository.removeItem('Job_Site', 'job_no', mappingId);
+  }
+
 }

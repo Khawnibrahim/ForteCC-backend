@@ -346,6 +346,7 @@ export interface IJobSiteService {
    * @returns A Promise that resolves when the processing is complete.
    */
   populateJobSiteTable(item: any): Promise<PutItemCommandOutput>;
+  deleteJobSiteTable(mappingId: string): Promise<UpdateItemCommandOutput>;
 }
 
 /**
