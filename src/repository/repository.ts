@@ -28,6 +28,7 @@ import {
   S3ParamsForReceiptUpload,
   DynamoParams,
   DynamoParamsCostCode,
+  DynamoParamsJobSite,
   S3GetParams,
   DynamoBatchParams,
   DynamoPatchParams,
@@ -136,6 +137,26 @@ export class Repository {
     try {
       console.log('item', JSON.stringify(item, null, 2));
       const params = DynamoParamsCostCode(item);
+      console.log('params', JSON.stringify(params, null, 2));
+      const command = this.putItemCommandFactory.create(params);
+      console.info(`inserting the item now...`);
+      console.info('command', JSON.stringify(command, null, 2));
+      return await this.dynamoClient.send(command);
+    } catch (err) {
+      throw new Error(`Error while trying to write Item: ${err.message}`);
+    }
+  }
+
+   /**
+   * Writes an item to DynamoDB.
+   *
+   * @param {any} item - The item to write to DynamoDB.
+   * @returns {Promise<PutItemOutput>} - A Promise that resolves to the write result.
+   */
+  async writeItemJobSite(item: any): Promise<PutItemOutput> {
+    try {
+      console.log('item', JSON.stringify(item, null, 2));
+      const params = DynamoParamsJobSite(item);
       console.log('params', JSON.stringify(params, null, 2));
       const command = this.putItemCommandFactory.create(params);
       console.info(`inserting the item now...`);

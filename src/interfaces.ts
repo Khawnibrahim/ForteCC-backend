@@ -56,11 +56,13 @@ export const ICardMappingService = Symbol('ICardMappingService');
 /**
  * Service for handeling cost code gl account table.
  */
-
 export const ICostCodeService = Symbol('ICostCodeService');
+/**
+ * Service for handeling job site table.
+ */
+export const IJobSiteService = Symbol('IJobSiteService');
 
 export const INotificationsService = Symbol('INotificationsService');
-
 /**
  * Repository interface.
  */
@@ -334,6 +336,19 @@ export interface ICostCodeService {
 }
 
 /**
+ * Service for handling CSV file processing.
+ */
+export interface IJobSiteService {
+  /**
+   * Populates the JobSiteTable.
+   *
+   * @param record - The item to be put.
+   * @returns A Promise that resolves when the processing is complete.
+   */
+  populateJobSiteTable(item: any): Promise<PutItemCommandOutput>;
+}
+
+/**
  * Service for handling Notifications.
  */
 export interface INotificationsService {
@@ -394,6 +409,14 @@ export interface IRepository {
    */
   writeItemCostCode(item: any): Promise<PutItemCommandOutput>;
 
+  /**
+   * Writes an item to DynamoDB table JobSite.
+   *
+   * @param item - The item to write.
+   * @returns A Promise that resolves to the PutItemCommandOutput.
+   */
+
+  writeItemJobSite(item: any): Promise<PutItemCommandOutput>;
   /**
    * Gets an object from S3.
    *

@@ -258,10 +258,10 @@ resources:
       Properties:
         TableName: ${self:provider.environment.JOB_SITE_TABLE}
         AttributeDefinitions:
-          - AttributeName: job_id
+          - AttributeName: job_no
             AttributeType: S
         KeySchema:
-          - AttributeName: job_id
+          - AttributeName: job_no
             KeyType: HASH
         BillingMode: PAY_PER_REQUEST
 
@@ -543,7 +543,6 @@ functions:
               - Content-Type
             allowCredentials: false
 
-  # Lambda for processing cost code mappings
   manageCostCodeMappings:
     handler: dist/src/handler.costCodeMappingsHandler
     events:
@@ -568,7 +567,34 @@ functions:
               - Content-Type
             allowCredentials: false
     environment:
-      CREDIT_CARD_MAPPINGS_TABLE: ${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
+      COSTCODE_GLACCOUNTS_TABLE: ${self:provider.environment.COSTCODE_GLACCOUNTS_TABLE}
+    timeout: 15
+
+  manageJobSiteMappings:
+    handler: dist/src/handler.jobSiteMappingsHandler
+    events:
+      - http:
+          path: /jobsite-mappings
+          method: post
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+      - http:
+          path: /jobsite-mappings/{mappingId}
+          method: patch
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+    environment:
+      JOB_SITE_TABLE: ${self:provider.environment.JOB_SITE_TABLE}
     timeout: 15
 
 custom:

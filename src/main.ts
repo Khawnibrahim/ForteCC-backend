@@ -25,6 +25,7 @@ import {
   IScanCommandFactory,
   IReceiptsService,
   ICostCodeService,
+  IJobSiteService,
 } from './interfaces';
 
 
@@ -49,7 +50,7 @@ import {NotificationsService} from './services/notificationsService';
 import {ReceiptsService} from './services/receiptsService';
 import {TransactionsService} from './services/transactionsService';
 import {CostCodeService} from './services/costCodeService';
-
+import {JobSiteService} from './services/jobSiteService';
 /**
  * Registers the S3 client as a dependency.
  */
@@ -175,6 +176,7 @@ export const cardMappingService: ICardMappingService = container.resolve(CardMap
  */
 export const costCodeService: ICostCodeService = container.resolve(CostCodeService);
 
+export const jobSiteService: IJobSiteService = container.resolve(JobSiteService);
 /**
  * Resolves the NotificationsService from the container.
  */
