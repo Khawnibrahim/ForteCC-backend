@@ -348,6 +348,7 @@ export interface IJobSiteService {
    */
   populateJobSiteTable(item: any): Promise<PutItemCommandOutput>;
   deleteJobSiteTable(mappingId: string): Promise<UpdateItemCommandOutput>;
+  patchJobSiteTable(mappingId: string, body: any): Promise<any>;
 }
 
 /**

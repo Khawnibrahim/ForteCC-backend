@@ -378,7 +378,7 @@ export const creditCardMappingsHandler = async (
 };
 
 /**
- * Lambda handler for inserting and patching credit card mappings.
+ * Lambda handler for inserting and patching costCode table.
  *
  * @param event The APIGatewayProxyEvent object containing the request data.
  * @returns A Promise that resolves when the processing is complete.
@@ -434,14 +434,15 @@ export const jobSiteMappingsHandler = async (
       const result = await jobSiteService.populateJobSiteTable(item);
       return createSuccessResponse(200, result);
     } else if (httpMethod === 'PATCH') {
-      const mappingId = event.pathParameters.mappingId;
-      const body = JSON.parse(event.body);
-      // const patchItem = await jobSiteService.patchJobSiteTable(mappingId, body);
-      const patchItem = {message: "PATCH method not implemented yet"};
+      const mappingId = decodeURIComponent(event.pathParameters.mappingId);
+      const body = JSON.parse(decodeURIComponent(event.body));
+      console.log('mappingId in jobSiteMappingsHandler:', mappingId);
+      console.log('body in jobSiteMappingsHandler:', body);
+      const patchItem = await jobSiteService.patchJobSiteTable(mappingId, body);
       return createSuccessResponse(200, patchItem);
     }
   } catch (err) {
-    console.error(`Error processing handleCreditCardMappings:`, err);
+    console.error(`Error processing jobSiteMappingsHandler:`, err);
 
     if (err instanceof ValidationError) {
       return createErrorResponse(400, err.message);
