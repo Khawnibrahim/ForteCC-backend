@@ -397,10 +397,12 @@ export const costCodeMappingsHandler = async (
       const result = await costCodeService.populateCostCodeTable(item);
       return createSuccessResponse(200, result);
     } else if (httpMethod === 'PATCH') {
-      const mappingId = event.pathParameters.mappingId;
-      const body = JSON.parse(event.body);
-      // const patchItem = await costCodeService.patchCostCodeTable(mappingId, body);
-      const patchItem = {message: "PATCH method not implemented yet"};
+      const mappingId = decodeURIComponent(event.pathParameters.mappingId);
+      const body = JSON.parse(decodeURIComponent(event.body));
+      console.log('mappingId in costCodeMappingsHandler:', mappingId);
+      console.log('body in costCodeMappingsHandler:', body);
+      const patchItem = await costCodeService.patchCostCodeTable(mappingId, body); //mappingId in costCodeMappingsHandler: 01-B0-20-Jobsite Security,  body{ gl_account: [ { S: '67800-Jobsite Security' } ] }
+      // const patchItem = {message: "PATCH method not implemented yet"};
       return createSuccessResponse(200, patchItem);
     }
   } catch (err) {

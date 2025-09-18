@@ -333,6 +333,7 @@ export interface ICostCodeService {
    */
   populateCostCodeTable(item: any): Promise<PutItemCommandOutput>;
   deleteCostCodeTable(mappingId: string): Promise<UpdateItemCommandOutput>;
+  patchCostCodeTable(mappingId: string, body: any): Promise<any>;
 }
 
 /**
