@@ -421,7 +421,7 @@ functions:
     handler: dist/src/handler.deleteCostCodeMappingsHandler
     events:
       - http:
-          path: /cost-code-mappings/delete/{mappingId}
+          path: /costcode-mappings/delete/{mappingId}
           method: delete
           cors:
             origins:
@@ -436,7 +436,7 @@ functions:
     handler: dist/src/handler.deleteJobSiteMappingsHandler
     events:
       - http:
-          path: /job-site-mappings/delete/{mappingId}
+          path: /jobsite-mappings/delete/{mappingId}
           method: delete
           cors:
             origins:
