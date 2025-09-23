@@ -184,7 +184,7 @@ export class Repository {
       // Generate DynamoDB UpdateItemCommandInput parameters for patching
       console.log('Updates', updates);
       const params = DynamoPatchParams(tableName, idType, id, updates);
-      console.log('params', params);
+      console.log('params', );
       if (Object.keys(updates).length === 0) {
         console.info('No fields to update');
         return;

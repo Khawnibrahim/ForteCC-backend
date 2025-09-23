@@ -11,6 +11,7 @@ import {
   transactionsService,
   costCodeService,
   jobSiteService,
+  pendingReceiptsService,
 } from './main';
 import {createSuccessResponse, createErrorResponse} from './response';
 import {jwtAuthMiddleware} from './jwt';
@@ -57,8 +58,32 @@ export const processReceipts = async (event: any): Promise<any> => {
   try {
     console.log('event in processReciepts:', event);
     const objectKey = decodeURIComponent(event.Records[0].s3.object.key.replace(/\+/g, ' '));
+    // check if its pending folder if so return
+    if (objectKey.includes('pending/')) {
+      return;
+    }
     const transactionId = objectKey.split('_')[0];
     const patchItem = await receiptsService.patchTransactions(transactionId, objectKey);
+    return patchItem;
+  } catch (err) {
+    console.error('Error processing S3 event:', err); 
+  }
+};
+
+// This function is triggered when a file is uploaded to the 'pending/' folder in S3
+export const processPendingReceipts = async (event: any): Promise<any> => {
+  try {
+    console.log('event in processPendingReceipts:', event);
+    let objectKey = decodeURIComponent(event.Records[0].s3.object.key.replace(/\+/g, ' '));
+    console.log('objectKey:', objectKey);
+    if (!objectKey.includes('pending/')) {
+      return;
+    }
+    objectKey = objectKey.split('/').slice(1).join('/' ); // Remove the 'pending/' prefix
+    console.log('objectKey in processPendingReceipts:', objectKey);
+    const emailId = objectKey.split('_')[0];
+    console.log('emailId:', emailId);
+    const patchItem = await pendingReceiptsService.patchTransactions(emailId, objectKey);
     return patchItem;
   } catch (err) {
     console.error('Error processing S3 event:', err);

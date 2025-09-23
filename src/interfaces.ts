@@ -121,6 +121,8 @@ export const ISESCommandFactory = Symbol('ISESCommandFactory');
 
 export const IReceiptsService = Symbol('IReceiptsService');
 
+export const IPendingReceiptsService = Symbol('IPendingReceiptsService');
+
 /**
  * Factory for creating PutObjectCommand instances.
  */
@@ -367,6 +369,19 @@ export interface INotificationsService {
 }
 
 export interface IReceiptsService {
+  /**
+   * Processes the notifications.
+   *
+   * @param record - The item to be put.
+   * @returns A Promise that resolves when the processing is complete.
+   */
+  uploadReceipt(item): Promise<any>;
+  fetchTransactionsForUser(userName): Promise<any>;
+  patchTransactions(transactionId, item): Promise<any>;
+  retreiveReceipt(objectKey): Promise<any>;
+}
+
+export interface IPendingReceiptsService {
   /**
    * Processes the notifications.
    *

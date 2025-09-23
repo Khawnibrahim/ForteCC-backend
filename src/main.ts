@@ -26,6 +26,7 @@ import {
   IReceiptsService,
   ICostCodeService,
   IJobSiteService,
+  IPendingReceiptsService,
 } from './interfaces';
 
 
@@ -51,6 +52,7 @@ import {ReceiptsService} from './services/receiptsService';
 import {TransactionsService} from './services/transactionsService';
 import {CostCodeService} from './services/costCodeService';
 import {JobSiteService} from './services/jobSiteService';
+import {PendingReceiptsService} from './services/pendingReceiptsService';
 /**
  * Registers the S3 client as a dependency.
  */
@@ -130,6 +132,12 @@ container.register(IHandleCSVService, {useClass: HandleCSVService});
  */
 container.register(IReceiptsService, {useClass: ReceiptsService});
 
+
+/**
+ * Registers the PendingReceiptsService as a dependency.
+ */
+container.register(IPendingReceiptsService, {useClass: PendingReceiptsService});
+
 /**
  * Registers the CardMappingService as a dependency.
  */
@@ -189,3 +197,4 @@ export const receiptsService: IReceiptsService = container.resolve(ReceiptsServi
 
 export const transactionsService: any = container.resolve(TransactionsService);
 
+export const pendingReceiptsService: IPendingReceiptsService = container.resolve(PendingReceiptsService);
