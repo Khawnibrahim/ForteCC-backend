@@ -500,7 +500,7 @@ export const SESParams = (
         `,
       },
       Text: {
-        Data: `This is the message body in text format.`,
+        Data: `Action Required: Upload Receipts for ${count} Transaction(s)`,
       },
     },
     Subject: {
