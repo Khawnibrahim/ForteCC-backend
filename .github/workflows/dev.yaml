@@ -44,12 +44,12 @@ jobs:
       # Step 6️⃣ - Create .env file with environment variables
       - name: Create .env file
         env:
-          REGION: ${{ secrets.REGION }}
-          COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
-          RECEIPTS_BUCKET_NAME: ${{ secrets.RECEIPTS_BUCKET_NAME }}
-          TRANSACTION_FILE_BUCKET_NAME: ${{ secrets.TRANSACTION_FILE_BUCKET_NAME }}
-          ENVIRONMENT: ${{ secrets.ENVIRONMENT }}
-          DOMAIN: ${{ secrets.DOMAIN }}
+          REGION: ${{ secrets.DEV_REGION }}
+          COGNITO_USER_POOL_ID: ${{ secrets.DEV_COGNITO_USER_POOL_ID }}
+          RECEIPTS_BUCKET_NAME: ${{ secrets.DEV_RECEIPTS_BUCKET_NAME }}
+          TRANSACTION_FILE_BUCKET_NAME: ${{ secrets.DEV_TRANSACTION_FILE_BUCKET_NAME }}
+          ENVIRONMENT: ${{ secrets.DEV_ENVIRONMENT }}
+          DOMAIN: ${{ secrets.DEV_DOMAIN }}
         run: |
           echo "REGION=$REGION" > .env
           echo "COGNITO_USER_POOL_ID=$COGNITO_USER_POOL_ID" >> .env
