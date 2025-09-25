@@ -35,6 +35,7 @@ import {
   DynamoScanParams,
   DynamoRemoveParams,
   DynamoDeleteParams,
+  DynamoParamsPendingReceipts,
 } from './params';
 import {unmarshall} from '@aws-sdk/util-dynamodb';
 
@@ -166,6 +167,27 @@ export class Repository {
       throw new Error(`Error while trying to write Item: ${err.message}`);
     }
   }
+
+   /**
+   * Writes an item to DynamoDB.
+   *
+   * @param {any} item - The item to write to DynamoDB.
+   * @returns {Promise<PutItemOutput>} - A Promise that resolves to the write result.
+   */
+  async writeItemPendingReceipt(item: any): Promise<PutItemOutput> {
+    try {
+      console.log('item', JSON.stringify(item, null, 2));
+      const params = DynamoParamsPendingReceipts(item);
+      console.log('params', JSON.stringify(params, null, 2));
+      const command = this.putItemCommandFactory.create(params);
+      console.info(`inserting the item now...`);
+      console.info('command', JSON.stringify(command, null, 2));
+      return await this.dynamoClient.send(command);
+    } catch (err) {
+      throw new Error(`Error while trying to write Item: ${err.message}`);
+    }
+  }
+
 
   /**
    * Partially updates an item in DynamoDB (patch operation).

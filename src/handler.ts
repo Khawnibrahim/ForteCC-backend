@@ -19,9 +19,8 @@ import {ValidationError} from './errors';
 
 // Load environment variables from .env file
 import * as dotenv from 'dotenv';
+import { PendingReceiptsService } from './services/pendingReceiptsService';
 dotenv.config();
-
-
 
 /**
  * Lambda handler for processing S3 events.
@@ -54,37 +53,34 @@ export const handleNotifications = async (event: any): Promise<void> => {
   }
 };
 
+// listen to s3 event for receipts uploads
 export const processReceipts = async (event: any): Promise<any> => {
   try {
     console.log('event in processReciepts:', event);
-    const objectKey = decodeURIComponent(event.Records[0].s3.object.key.replace(/\+/g, ' '));
+    let objectKey = decodeURIComponent(event.Records[0].s3.object.key.replace(/\+/g, ' '));
+    console.log('objectKey in processReceipts:', objectKey);
     // check if its pending folder if so return
     if (objectKey.includes('pending/')) {
-      return;
+      let mainPath = objectKey.split('/').slice(1).join('/'); // Remove the 'pending/' prefix
+      console.log('objectKey in processPendingReceipts:', objectKey);
+      const email = mainPath.split('/')[1];
+      const receiptObjectKey = objectKey; // full path after pending/
+      const receipt_id = uuidv4();
+      const item = {
+        receipt_id,
+        email,
+        receiptObjectKey,
+      };
+      console.log('result in creditCardMappingsHandler:', item);
+      const result = await PendingReceiptsService.populateCardMappingTable(item);
+      return createSuccessResponse(200, result);
+    } else { // its a normal receipt upload directly to the transaction records
+      const transactionId = objectKey.split('_')[0];
+      console.log('transactionId in processReceipts:', transactionId);
+      const patchItem = await receiptsService.patchTransactions(transactionId, objectKey);
+      console.log('patchItem in processReceipts:', patchItem);
+      return patchItem;
     }
-    const transactionId = objectKey.split('_')[0];
-    const patchItem = await receiptsService.patchTransactions(transactionId, objectKey);
-    return patchItem;
-  } catch (err) {
-    console.error('Error processing S3 event:', err); 
-  }
-};
-
-// This function is triggered when a file is uploaded to the 'pending/' folder in S3
-export const processPendingReceipts = async (event: any): Promise<any> => {
-  try {
-    console.log('event in processPendingReceipts:', event);
-    let objectKey = decodeURIComponent(event.Records[0].s3.object.key.replace(/\+/g, ' '));
-    console.log('objectKey:', objectKey);
-    if (!objectKey.includes('pending/')) {
-      return;
-    }
-    objectKey = objectKey.split('/').slice(1).join('/' ); // Remove the 'pending/' prefix
-    console.log('objectKey in processPendingReceipts:', objectKey);
-    const emailId = objectKey.split('_')[0];
-    console.log('emailId:', emailId);
-    const patchItem = await pendingReceiptsService.patchTransactions(emailId, objectKey);
-    return patchItem;
   } catch (err) {
     console.error('Error processing S3 event:', err);
   }
@@ -135,7 +131,6 @@ export const scanTableHandler = async (event: any): Promise<any> => {
   }
 };
 
-
 /**
  * Lambda handler for joining two tables.
  *
@@ -148,12 +143,7 @@ export const scanJoinTablesHandler = async (
   try {
     console.log('event in scanJoinTablesHandler:', event);
     const body = JSON.parse(event.body);
-    const {
-      table1,
-      table2,
-      joinColumn,
-      attributesToKeep,
-    } = body;
+    const {table1, table2, joinColumn, attributesToKeep} = body;
 
     if (!table1 || !table2 || !joinColumn || !attributesToKeep) {
       return createErrorResponse(400, 'Missing required parameters');
@@ -165,17 +155,17 @@ export const scanJoinTablesHandler = async (
 
     // Build a Map for fast lookups
     const joinValueToRecordMap = new Map(
-      secondaryTableData.map(record => [record[joinColumn], record])
+      secondaryTableData.map((record) => [record[joinColumn], record]),
     );
 
     // Join and filter
-    const joinedResults = primaryTableData.map(primaryRecord => {
+    const joinedResults = primaryTableData.map((primaryRecord) => {
       const joinValue = primaryRecord[joinColumn];
       const secondaryRecord = joinValueToRecordMap.get(joinValue); // ✅ Corrected
 
       const result: any = {};
 
-      attributesToKeep.forEach(attr => {
+      attributesToKeep.forEach((attr) => {
         if (primaryRecord[attr] !== undefined) {
           result[attr] = primaryRecord[attr];
         }
@@ -190,7 +180,6 @@ export const scanJoinTablesHandler = async (
     console.log('joinedResults', joinedResults);
 
     return createSuccessResponse(200, joinedResults);
-
   } catch (err) {
     console.error('Error in scanJoinTablesHandler:', err);
     return createErrorResponse(500, err.message);
@@ -198,7 +187,7 @@ export const scanJoinTablesHandler = async (
 };
 
 /**
- * 
+ *
  * @param event The APIGatewayProxyEvent object containing the request data.
  * @returns A Promise that resolves to an APIGatewayProxyResult object with the response.
  */
@@ -220,23 +209,22 @@ export const handleTransactionDynamoDBStream = async (event: any): Promise<void>
   }
 };
 
-
 /**
- * 
- * @param event 
+ *
+ * @param event
  * Changes are in Card_Mappings table, so we need to update the transactions table
  */
 export const handleMappingsDynamoDBStream = async (event: any): Promise<void> => {
   try {
     console.log('🚀 handleMappingsDynamoDBStream triggered');
     console.log('📋 Full event:', JSON.stringify(event, null, 2));
-    
+
     const record = event.Records[0];
     if (!record) {
       console.error('❌ No DynamoDB record found in event');
       return;
     }
-    
+
     console.log('📝 Processing record:', {
       eventName: record.eventName,
       eventID: record.eventID,
@@ -250,16 +238,16 @@ export const handleMappingsDynamoDBStream = async (event: any): Promise<void> =>
         OldImage: record.dynamodb.OldImage,
         SequenceNumber: record.dynamodb.SequenceNumber,
         SizeBytes: record.dynamodb.SizeBytes,
-        StreamViewType: record.dynamodb.StreamViewType
-      }
+        StreamViewType: record.dynamodb.StreamViewType,
+      },
     });
-    
+
     await cardMappingService.manageDynamodbStream(
       record.dynamodb.OldImage,
       record.dynamodb.NewImage,
       record.eventName,
     );
-    
+
     console.log('✅ handleMappingsDynamoDBStream completed successfully');
   } catch (err) {
     console.error('❌ Error processing DynamoDB Stream:', err);
@@ -290,11 +278,37 @@ export const filterTransactionsHandler = async (
   try {
     // await jwtAuthMiddleware(event);
     console.log('event in filterTransactionsHandler:', event);
-    const {card_no, user_name, email, job_no, cost_code, gl_account, start_posted_date, end_posted_date , site , isReviewed, isReceiptUploaded, isFormSubmitted} = event.queryStringParameters || {};
-    if (!card_no && !user_name && !email && !cost_code && !job_no && !gl_account && !start_posted_date && !end_posted_date && !site && !isReviewed && !isReceiptUploaded && !isFormSubmitted) {
+    const {
+      card_no,
+      user_name,
+      email,
+      job_no,
+      cost_code,
+      gl_account,
+      start_posted_date,
+      end_posted_date,
+      site,
+      isReviewed,
+      isReceiptUploaded,
+      isFormSubmitted,
+    } = event.queryStringParameters || {};
+    if (
+      !card_no &&
+      !user_name &&
+      !email &&
+      !cost_code &&
+      !job_no &&
+      !gl_account &&
+      !start_posted_date &&
+      !end_posted_date &&
+      !site &&
+      !isReviewed &&
+      !isReceiptUploaded &&
+      !isFormSubmitted
+    ) {
       return createErrorResponse(400, 'At least one filter parameter is required');
     }
-    console.log("isReceiptUploaded in filter transaction:", isReceiptUploaded);
+    console.log('isReceiptUploaded in filter transaction:', isReceiptUploaded);
     // Call the extracted service method
     const response = await transactionsService.filterTransactions({
       card_no,
@@ -303,11 +317,12 @@ export const filterTransactionsHandler = async (
       job_no,
       cost_code,
       gl_account,
-      posted_date: start_posted_date && end_posted_date ? [start_posted_date, end_posted_date] : undefined,
+      posted_date:
+        start_posted_date && end_posted_date ? [start_posted_date, end_posted_date] : undefined,
       site,
       isReviewed,
       isReceiptUploaded,
-      isFormSubmitted
+      isFormSubmitted,
     });
     return createSuccessResponse(200, response);
   } catch (err) {
@@ -345,7 +360,7 @@ export const isReviewedBatchHandler = async (event: any) => {
     console.error('Error in isReviewedBatchHandler:', error);
     return {
       statusCode: 500,
-      body: JSON.stringify({ message: 'Internal server error', error: error.message }),
+      body: JSON.stringify({message: 'Internal server error', error: error.message}),
     };
   }
 };
@@ -382,7 +397,14 @@ export const creditCardMappingsHandler = async (
     if (httpMethod === 'POST') {
       const {user_name, credit_card_no, email, approver, company} = JSON.parse(event.body);
       const mapping_id = uuidv4();
-      const item = {mapping_id, user_name: user_name, card_no: credit_card_no, email: email, approver: approver, company: company};
+      const item = {
+        mapping_id,
+        user_name: user_name,
+        card_no: credit_card_no,
+        email: email,
+        approver: approver,
+        company: company,
+      };
       console.log('result in creditCardMappingsHandler:', item);
       const result = await cardMappingService.populateCardMappingTable(item);
       return createSuccessResponse(200, result);
@@ -526,6 +548,3 @@ export const deleteJobSiteMappingsHandler = async (
     return createErrorResponse(500, 'Internal Server Error');
   }
 };
-
-
-

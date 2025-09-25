@@ -388,10 +388,10 @@ export interface IPendingReceiptsService {
    * @param record - The item to be put.
    * @returns A Promise that resolves when the processing is complete.
    */
-  uploadReceipt(item): Promise<any>;
-  fetchTransactionsForUser(userName): Promise<any>;
+  // uploadReceipt(item): Promise<any>;
+  // fetchTransactionsForUser(userName): Promise<any>;
   patchTransactions(transactionId, item): Promise<any>;
-  retreiveReceipt(objectKey): Promise<any>;
+  // retreiveReceipt(objectKey): Promise<any>;
 }
 
 /**
@@ -435,6 +435,12 @@ export interface IRepository {
    */
 
   writeItemJobSite(item: any): Promise<PutItemCommandOutput>;
+
+  /**
+   * @param item - The item to write.
+   * @returns A Promise that resolves to the PutItemCommandOutput.
+   */
+  writeItemPendingReceipt(item: any): Promise<PutItemCommandOutput>;
   /**
    * Gets an object from S3.
    *

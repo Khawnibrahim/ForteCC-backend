@@ -391,18 +391,6 @@ functions:
       TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE}
     timeout: 15
 
-  # lambda for processessing receipts from s3 - listen to events on s3
-  processPendingReceipts:
-    handler: dist/src/handler.processPendingReceipts
-    events:
-      - s3:
-          bucket: ${self:provider.environment.RECEIPT_BUCKET_NAME}
-          event: s3:ObjectCreated:*
-          existing: true
-    environment:
-      RECEIPT_TABLE: ${self:provider.environment.RECEIPT_TABLE}
-    timeout: 15
-
   # Lambda for uploading files to S3
   uploadToS3:
     handler: dist/src/handler.fileUploadToS3Handler
