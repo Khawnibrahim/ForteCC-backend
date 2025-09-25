@@ -490,6 +490,24 @@ functions:
               - Content-Type
             allowCredentials: false
 
+  # Lambda for listing S3 objects by email prefix
+  listS3ObjectsByEmail:
+    handler: dist/src/handler.listS3ObjectsByEmailHandler
+    events:
+      - http:
+          path: /s3-objects
+          method: post
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+    environment:
+      BUCKET_NAME: ${self:provider.environment.RECEIPT_BUCKET_NAME}
+    timeout: 15
+
   fetchTransactions:
     handler: dist/src/handler.fetchTransactionsHandler
     events:

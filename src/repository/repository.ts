@@ -11,7 +11,7 @@ import {
   IScanCommandFactory,
   IRemoveItemCommandFactory,
 } from '../interfaces';
-import {S3Client, PutObjectOutput, GetObjectOutput} from '@aws-sdk/client-s3';
+import {S3Client, PutObjectOutput, GetObjectOutput, ListObjectsV2CommandOutput, ListObjectsV2Command} from '@aws-sdk/client-s3';
 import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
 import {
   DynamoDBClient,
@@ -96,6 +96,35 @@ export class Repository {
       return await this.s3Client.send(command);
     } catch (err) {
       throw new Error(`Error while trying to upload object: ${err.message}`);
+    }
+  }
+
+  /**
+   * Lists objects in S3 bucket with the specified prefix.
+   *
+   * @param prefix - The prefix to filter objects by.
+   * @returns {Promise<ListObjectsV2CommandOutput>} - A Promise that resolves to the list of S3 objects.
+   */
+  async listS3Objects(prefix: string): Promise<ListObjectsV2CommandOutput> {
+    try {
+      console.log(`🔍 Listing S3 objects with prefix: ${prefix}`);
+      
+      const params = {
+        Bucket: process.env.BUCKET_NAME,
+        Prefix: prefix,
+        MaxKeys: 1000, // Limit to 1000 objects per request
+      };
+      
+      const command = new ListObjectsV2Command(params);
+      console.info(`Listing objects from S3 bucket: ${process.env.BUCKET_NAME}`);
+      
+      const result = await this.s3Client.send(command);
+      console.log(`✅ Found ${result.Contents?.length || 0} objects with prefix: ${prefix}`);
+      
+      return result;
+    } catch (error) {
+      console.error(`❌ Error listing S3 objects with prefix ${prefix}:`, error);
+      throw new Error(`Error while listing S3 objects: ${error.message}`);
     }
   }
 

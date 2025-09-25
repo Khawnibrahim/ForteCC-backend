@@ -123,6 +123,8 @@ export const IReceiptsService = Symbol('IReceiptsService');
 
 export const IPendingReceiptsService = Symbol('IPendingReceiptsService');
 
+export const IS3ListService = Symbol('IS3ListService');
+
 /**
  * Factory for creating PutObjectCommand instances.
  */
@@ -395,6 +397,27 @@ export interface IPendingReceiptsService {
 }
 
 /**
+ * Service for listing S3 objects by email prefix.
+ */
+export interface IS3ListService {
+  /**
+   * Lists all S3 objects under the specified email prefix.
+   *
+   * @param email - The email address to use as prefix for listing objects.
+   * @returns A Promise that resolves to the list of S3 objects.
+   */
+  listObjectsByEmail(email: string): Promise<any>;
+
+  /**
+   * Lists all S3 objects under the specified email prefix with additional metadata.
+   *
+   * @param email - The email address to use as prefix for listing objects.
+   * @returns A Promise that resolves to a formatted list of S3 objects with metadata.
+   */
+  listObjectsByEmailWithMetadata(email: string): Promise<any>;
+}
+
+/**
  * Repository interface for interacting with S3 and DynamoDB.
  */
 export interface IRepository {
@@ -487,6 +510,14 @@ export interface IRepository {
   removeAttr(tableName: string, idType: string, id: string, removeAttrs: string[]);
   scanItemsWithRange(params: any): Promise<any>
   removeItem(tableName: string, idType: string, id: string): Promise<UpdateItemCommandOutput>;
+  
+  /**
+   * Lists objects in S3 bucket with the specified prefix.
+   *
+   * @param prefix - The prefix to filter objects by.
+   * @returns A Promise that resolves to the list of S3 objects.
+   */
+  listS3Objects(prefix: string): Promise<any>;
 }
 
 /**

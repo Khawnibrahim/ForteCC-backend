@@ -11,7 +11,8 @@ import {
   transactionsService,
   costCodeService,
   jobSiteService,
-  pendingReceiptsService,
+  // pendingReceiptsService,
+  s3ListService,
 } from './main';
 import {createSuccessResponse, createErrorResponse} from './response';
 import {jwtAuthMiddleware} from './jwt';
@@ -19,7 +20,7 @@ import {ValidationError} from './errors';
 
 // Load environment variables from .env file
 import * as dotenv from 'dotenv';
-import { PendingReceiptsService } from './services/pendingReceiptsService';
+// import { PendingReceiptsService } from './services/pendingReceiptsService';
 dotenv.config();
 
 /**
@@ -57,32 +58,75 @@ export const handleNotifications = async (event: any): Promise<void> => {
 export const processReceipts = async (event: any): Promise<any> => {
   try {
     console.log('event in processReciepts:', event);
-    let objectKey = decodeURIComponent(event.Records[0].s3.object.key.replace(/\+/g, ' '));
-    console.log('objectKey in processReceipts:', objectKey);
-    // check if its pending folder if so return
-    if (objectKey.includes('pending/')) {
-      let mainPath = objectKey.split('/').slice(1).join('/'); // Remove the 'pending/' prefix
-      console.log('objectKey in processPendingReceipts:', objectKey);
-      const email = mainPath.split('/')[1];
-      const receiptObjectKey = objectKey; // full path after pending/
-      const receipt_id = uuidv4();
-      const item = {
-        receipt_id,
-        email,
-        receiptObjectKey,
-      };
-      console.log('result in creditCardMappingsHandler:', item);
-      const result = await PendingReceiptsService.populateCardMappingTable(item);
-      return createSuccessResponse(200, result);
-    } else { // its a normal receipt upload directly to the transaction records
-      const transactionId = objectKey.split('_')[0];
-      console.log('transactionId in processReceipts:', transactionId);
-      const patchItem = await receiptsService.patchTransactions(transactionId, objectKey);
-      console.log('patchItem in processReceipts:', patchItem);
-      return patchItem;
-    }
+    const objectKey = decodeURIComponent(event.Records[0].s3.object.key.replace(/\+/g, ' '));
+    const transactionId = objectKey.split('_')[0];
+    const patchItem = await receiptsService.patchTransactions(transactionId, objectKey);
+    return patchItem;
   } catch (err) {
     console.error('Error processing S3 event:', err);
+  }
+};
+
+
+// export const listPendingReceipts = async ( event : any): Promise<any> => {
+//   try {
+//     const body = JSON.parse(event.body);
+//     console.log('body in listPendingReceipts:', JSON.stringify(body));
+//     const email = body.path;
+//     console.log('email in listPendingReceipts:', email);
+//     if (!email) {
+//       return createErrorResponse(400, 'Email path parameter is required');
+//     }
+//     console.log('listPendingReceipts invoked');
+//     // TODO: Implement listPendingReceipts method in PendingReceiptsService
+//     // const pendingReceipts = await pendingReceiptsService.listPendingReceipts();
+//     return createSuccessResponse(200, { message: 'Pending receipts listing not yet implemented' });
+//   } catch (err) {
+//     console.error('Error listing pending receipts:', err);
+//     throw err; // Re-throw the error to ensure the caller is aware of the failure
+//   }
+// }
+
+/**
+ * Lambda handler for listing S3 objects by email prefix.
+ *
+ * @param event The APIGatewayProxyEvent object containing the request data.
+ * @returns A Promise that resolves to an APIGatewayProxyResult object with the response.
+ */
+export const listS3ObjectsByEmailHandler = async (
+  event: APIGatewayProxyEvent,
+): Promise<APIGatewayProxyResult> => {
+  try {
+    console.log('🚀 listS3ObjectsByEmailHandler triggered');
+    const body = JSON.parse(event.body);
+    console.log('body in listS3ObjectsByEmailHandler:', JSON.stringify(body));
+    const email = body.path;
+    if (!email) {
+      return createErrorResponse(400, 'Email path parameter is required');
+    }
+
+    // Check if the request wants metadata (query parameter)
+    const includeMetadata = body.includeMetadata === 'true';
+    
+    console.log(`📧 Listing S3 objects for email: ${email}`);
+    console.log(`📊 Include metadata: ${includeMetadata}`);
+
+    let result;
+    if (includeMetadata) {
+      result = await s3ListService.listObjectsByEmailWithMetadata(email);
+    } else {
+      result = await s3ListService.listObjectsByEmail(email);
+    }
+    console.log(`✅ Successfully listed ${result.Contents?.length || result.totalObjects || 0} objects for email: ${email}`);
+    return createSuccessResponse(200, result);
+  } catch (err) {
+    console.error('❌ Error listing S3 objects by email:', err);
+    
+    if (err instanceof ValidationError) {
+      return createErrorResponse(400, err.message);
+    }
+    
+    return createErrorResponse(500, 'Internal Server Error');
   }
 };
 
