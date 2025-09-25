@@ -332,7 +332,7 @@ functions:
     handler: dist/src/handler.handleNotifications
     events:
       - schedule: 
-          rate: cron(02 06 * * ? *)  # Runs daily at 12:00 PM UTC
+          rate: cron(35 06 * * ? *)  # Runs daily at 12:00 PM UTC
           enabled: true
     environment:
       SES_SENDER_EMAIL: ${self:provider.environment.SES_SENDER_EMAIL}  # SES sender email for notifications
