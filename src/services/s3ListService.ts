@@ -18,7 +18,7 @@ export class S3ListService {
   async listObjectsByEmail(email: string): Promise<ListObjectsV2CommandOutput> {
     try {
       console.log(`🔍 Listing S3 objects for email prefix: ${email}`);
-      
+
       // Validate email input
       if (!email || typeof email !== 'string') {
         throw new Error('Email parameter is required and must be a string');
@@ -26,16 +26,16 @@ export class S3ListService {
 
       // Clean the email to ensure it's safe for S3 prefix
       const cleanEmail = email.trim().toLowerCase();
-      
+
       // Use the email as the prefix for S3 objects
       const prefix = `${cleanEmail}/`;
-      
+
       console.log(`📁 Searching for objects with prefix: ${prefix}`);
-      
+
       const result = await this.repository.listS3Objects(prefix);
-      
+
       console.log(`✅ Found ${result.Contents?.length || 0} objects for email: ${email}`);
-      
+
       return result;
     } catch (error) {
       console.error(`❌ Error listing S3 objects for email ${email}:`, error);
@@ -52,26 +52,29 @@ export class S3ListService {
   async listObjectsByEmailWithMetadata(email: string): Promise<any> {
     try {
       console.log(`🔍 Listing S3 objects with metadata for email: ${email}`);
-      
+
       const result = await this.listObjectsByEmail(email);
 
-      console.log(`✅ Retrieved ${JSON.stringify(result)} objects with metadata for email: ${email}`);
+      console.log(
+        `✅ Retrieved ${JSON.stringify(result)} objects with metadata for email: ${email}`,
+      );
       // Format the response with additional metadata
-      const formattedObjects = result.Contents?.map((object) => ({
-        key: object.Key,
-        lastModified: object.LastModified,
-        size: object.Size,
-        storageClass: object.StorageClass,
-        etag: object.ETag,
-        // Extract filename from the key
-        filename: object.Key?.split('/').pop() || '',
-        // Extract the email from the key (should be the first part)
-        email: object.Key?.split('/')[0] || '',
-        // Determine file type from extension
-        fileType: this.getFileType(object.Key || ''),
-        // Calculate human-readable size
-        humanReadableSize: this.formatFileSize(object.Size || 0),
-      })) || [];
+      const formattedObjects =
+        result.Contents?.filter((object) => (object.Size !== 0 && !object.Key?.endsWith('/')) || object.Key !== email).map(
+          (object) => ({
+            key: object.Key,
+            lastModified: object.LastModified,
+            size: object.Size,
+            storageClass: object.StorageClass,
+            etag: object.ETag,
+            filename: object.Key?.split('/').pop() || '',
+            email: object.Key?.split('/')[1] || '', // 👈 careful: [0] = "pending", [1] = actual email
+            fileType: this.getFileType(object.Key || ''),
+            humanReadableSize: this.formatFileSize(object.Size || 0),
+          }),
+        ) || [];
+
+      console.log('Formatted Objects:', formattedObjects);
 
       return {
         email,
@@ -95,41 +98,41 @@ export class S3ListService {
    */
   private getFileType(filename: string): string {
     const extension = filename.split('.').pop()?.toLowerCase() || '';
-    
+
     const typeMap: {[key: string]: string} = {
       // Images
-      'jpg': 'image',
-      'jpeg': 'image',
-      'png': 'image',
-      'gif': 'image',
-      'bmp': 'image',
-      'webp': 'image',
-      'svg': 'image',
-      
+      jpg: 'image',
+      jpeg: 'image',
+      png: 'image',
+      gif: 'image',
+      bmp: 'image',
+      webp: 'image',
+      svg: 'image',
+
       // Documents
-      'pdf': 'document',
-      'doc': 'document',
-      'docx': 'document',
-      'xls': 'document',
-      'xlsx': 'document',
-      'ppt': 'document',
-      'pptx': 'document',
-      'txt': 'document',
-      
+      pdf: 'document',
+      doc: 'document',
+      docx: 'document',
+      xls: 'document',
+      xlsx: 'document',
+      ppt: 'document',
+      pptx: 'document',
+      txt: 'document',
+
       // Archives
-      'zip': 'archive',
-      'rar': 'archive',
+      zip: 'archive',
+      rar: 'archive',
       '7z': 'archive',
-      'tar': 'archive',
-      'gz': 'archive',
-      
+      tar: 'archive',
+      gz: 'archive',
+
       // CSV files (specific to your use case)
-      'csv': 'data',
-      
+      csv: 'data',
+
       // Default
-      'unknown': 'unknown',
+      unknown: 'unknown',
     };
-    
+
     return typeMap[extension] || 'unknown';
   }
 
@@ -141,11 +144,11 @@ export class S3ListService {
    */
   private formatFileSize(bytes: number): string {
     if (bytes === 0) return '0 Bytes';
-    
+
     const k = 1024;
     const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    
+
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   }
 

@@ -67,26 +67,6 @@ export const processReceipts = async (event: any): Promise<any> => {
   }
 };
 
-
-// export const listPendingReceipts = async ( event : any): Promise<any> => {
-//   try {
-//     const body = JSON.parse(event.body);
-//     console.log('body in listPendingReceipts:', JSON.stringify(body));
-//     const email = body.path;
-//     console.log('email in listPendingReceipts:', email);
-//     if (!email) {
-//       return createErrorResponse(400, 'Email path parameter is required');
-//     }
-//     console.log('listPendingReceipts invoked');
-//     // TODO: Implement listPendingReceipts method in PendingReceiptsService
-//     // const pendingReceipts = await pendingReceiptsService.listPendingReceipts();
-//     return createSuccessResponse(200, { message: 'Pending receipts listing not yet implemented' });
-//   } catch (err) {
-//     console.error('Error listing pending receipts:', err);
-//     throw err; // Re-throw the error to ensure the caller is aware of the failure
-//   }
-// }
-
 /**
  * Lambda handler for listing S3 objects by email prefix.
  *
