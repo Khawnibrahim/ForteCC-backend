@@ -10,6 +10,7 @@ import {
   receiptsService,
   transactionsService,
   costCodeService,
+  jobSiteService,
 } from './main';
 import {createSuccessResponse, createErrorResponse} from './response';
 import {jwtAuthMiddleware} from './jwt';
@@ -398,7 +399,43 @@ export const costCodeMappingsHandler = async (
     } else if (httpMethod === 'PATCH') {
       const mappingId = event.pathParameters.mappingId;
       const body = JSON.parse(event.body);
-      const patchItem = await cardMappingService.patchCardMappingTable(mappingId, body);
+      // const patchItem = await costCodeService.patchCostCodeTable(mappingId, body);
+      const patchItem = {message: "PATCH method not implemented yet"};
+      return createSuccessResponse(200, patchItem);
+    }
+  } catch (err) {
+    console.error(`Error processing handleCreditCardMappings:`, err);
+
+    if (err instanceof ValidationError) {
+      return createErrorResponse(400, err.message);
+    }
+    return createErrorResponse(500, 'Internal Server Error');
+  }
+};
+
+/**
+ * Lambda handler for inserting and patching credit card mappings.
+ * @param event The APIGatewayProxyEvent object containing the request data.
+ * @returns A Promise that resolves when the processing is complete.
+ */
+export const jobSiteMappingsHandler = async (
+  event: APIGatewayProxyEvent,
+): Promise<APIGatewayProxyResult> => {
+  try {
+    console.log('event in jobSiteMappingsHandler:', event);
+    // await jwtAuthMiddleware(event);
+    const httpMethod = event.httpMethod;
+    if (httpMethod === 'POST') {
+      const {job_no, site} = JSON.parse(event.body);
+      const item = {job_no, site};
+      console.log('result in jobSiteMappingsHandler:', item);
+      const result = await jobSiteService.populateJobSiteTable(item);
+      return createSuccessResponse(200, result);
+    } else if (httpMethod === 'PATCH') {
+      const mappingId = event.pathParameters.mappingId;
+      const body = JSON.parse(event.body);
+      // const patchItem = await jobSiteService.patchJobSiteTable(mappingId, body);
+      const patchItem = {message: "PATCH method not implemented yet"};
       return createSuccessResponse(200, patchItem);
     }
   } catch (err) {
