@@ -416,6 +416,21 @@ functions:
               - Content-Type
             allowCredentials: false
 
+  # Lambda for deleting cost code mappings
+  deleteCostCodeMappings:
+    handler: dist/src/handler.deleteCostCodeMappingsHandler
+    events:
+      - http:
+          path: /costcode-mappings/delete/{mappingId}
+          method: delete
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
   fetchTransactions:
     handler: dist/src/handler.fetchTransactionsHandler
     events:

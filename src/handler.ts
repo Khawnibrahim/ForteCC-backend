@@ -464,3 +464,22 @@ export const deleteCreditCardMappingsHandler = async (
     return createErrorResponse(500, 'Internal Server Error');
   }
 };
+
+export const deleteCostCodeMappingsHandler = async (
+  event: APIGatewayProxyEvent,
+): Promise<APIGatewayProxyResult> => {
+  try {
+    console.log('event in deleteCostCodeMappingsHandler:', event);
+    // await jwtAuthMiddleware(event);
+    const mappingId = decodeURIComponent(event.pathParameters.mappingId);
+    console.log('mappingId in deleteCostCodeMappingsHandler:', mappingId);
+    const result = await costCodeService.deleteCostCodeTable(mappingId);
+    console.log('result in deleteCostCodeMappingsHandler:', result);
+    return createSuccessResponse(200, result);
+  } catch (err) {
+    console.error(`Error processing deleteCostCodeMappingsHandler:`, err);
+    return createErrorResponse(500, 'Internal Server Error');
+  }
+};
+
+
