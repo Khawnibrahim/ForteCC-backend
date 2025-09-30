@@ -24,6 +24,7 @@ import {
   ISESCommandFactory,
   IScanCommandFactory,
   IReceiptsService,
+  ICostCodeService,
 } from './interfaces';
 
 
@@ -47,6 +48,7 @@ import {CardMappingService} from './services/cardMappingService';
 import {NotificationsService} from './services/notificationsService';
 import {ReceiptsService} from './services/receiptsService';
 import {TransactionsService} from './services/transactionsService';
+import {CostCodeService} from './services/costCodeService';
 
 /**
  * Registers the S3 client as a dependency.
@@ -133,6 +135,11 @@ container.register(IReceiptsService, {useClass: ReceiptsService});
 container.register(ICardMappingService, {useClass: CardMappingService});
 
 /**
+ * Registers the CostCodeService as a dependency.
+ */
+container.register(ICostCodeService, {useClass: CostCodeService});
+
+/**
  * Registers the NotificationsService as a dependency.
  */
 container.register(INotificationsService, {useClass: NotificationsService});
@@ -162,6 +169,11 @@ export const handleCSVService: IHandleCSVService = container.resolve(IHandleCSVS
  * Resolves the CardMappingService from the container.
  */
 export const cardMappingService: ICardMappingService = container.resolve(CardMappingService);
+
+/**
+ * Resolves the CostCodeService from the container.
+ */
+export const costCodeService: ICostCodeService = container.resolve(CostCodeService);
 
 /**
  * Resolves the NotificationsService from the container.

@@ -211,6 +211,18 @@ export const DynamoParams = (item): PutItemCommandInput => ({
 });
 
 /**
+ * Generates parameters for putting an item into a DynamoDB table.
+ *
+ * @param {object} item The item to put into the table.
+ * @returns {PutItemCommandInput} An object containing the DynamoDB put parameters.
+ */
+export const DynamoParamsCostCode = (item): PutItemCommandInput => ({
+  TableName: 'CostCode_GLAccounts',
+  Item: marshall(item),
+});
+
+
+/**
  * Generates parameters for performing a batch write operation in DynamoDB.
  *
  * @param {object[]} items An array of items to write to the table.

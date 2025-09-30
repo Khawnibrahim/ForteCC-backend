@@ -9,6 +9,7 @@ import {
   notificationsService,
   receiptsService,
   transactionsService,
+  costCodeService,
 } from './main';
 import {createSuccessResponse, createErrorResponse} from './response';
 import {jwtAuthMiddleware} from './jwt';
@@ -375,6 +376,40 @@ export const creditCardMappingsHandler = async (
   }
 };
 
+/**
+ * Lambda handler for inserting and patching credit card mappings.
+ *
+ * @param event The APIGatewayProxyEvent object containing the request data.
+ * @returns A Promise that resolves when the processing is complete.
+ */
+export const costCodeMappingsHandler = async (
+  event: APIGatewayProxyEvent,
+): Promise<APIGatewayProxyResult> => {
+  try {
+    console.log('event in costCodeMappingsHandler:', event);
+    // await jwtAuthMiddleware(event);
+    const httpMethod = event.httpMethod;
+    if (httpMethod === 'POST') {
+      const {cost_code, gl_account} = JSON.parse(event.body);
+      const item = {cost_code, gl_account};
+      console.log('result in costCodeMappingsHandler:', item);
+      const result = await costCodeService.populateCostCodeTable(item);
+      return createSuccessResponse(200, result);
+    } else if (httpMethod === 'PATCH') {
+      const mappingId = event.pathParameters.mappingId;
+      const body = JSON.parse(event.body);
+      const patchItem = await cardMappingService.patchCardMappingTable(mappingId, body);
+      return createSuccessResponse(200, patchItem);
+    }
+  } catch (err) {
+    console.error(`Error processing handleCreditCardMappings:`, err);
+
+    if (err instanceof ValidationError) {
+      return createErrorResponse(400, err.message);
+    }
+    return createErrorResponse(500, 'Internal Server Error');
+  }
+};
 
 export const deleteCreditCardMappingsHandler = async (
   event: APIGatewayProxyEvent,

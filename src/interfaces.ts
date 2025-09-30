@@ -50,9 +50,14 @@ export const IPutObjectCommandFactory = Symbol('IPutObjectCommandFactory');
 export const IFileUploadService = Symbol('IFileUploadService');
 
 /**
- * Service for handling file uploads to S3.
+ * Service for handeling card mapping table.
  */
 export const ICardMappingService = Symbol('ICardMappingService');
+/**
+ * Service for handeling cost code gl account table.
+ */
+
+export const ICostCodeService = Symbol('ICostCodeService');
 
 export const INotificationsService = Symbol('INotificationsService');
 
@@ -312,6 +317,22 @@ export interface ICardMappingService {
   // getRecordsByJoinValues(joinValues: string[]): Promise<any[]>;
   deleteCardMappingTable(mappingId: string): Promise<UpdateItemCommandOutput>;
 }
+
+/**
+ * Service for handling CSV file processing.
+ */
+export interface ICostCodeService {
+  
+  /**
+   * Populates the CostCodeTable.
+   *
+   * @param record - The item to be put.
+   * @returns A Promise that resolves when the processing is complete.
+   */
+  populateCostCodeTable(item: any): Promise<PutItemCommandOutput>;
+
+}
+
 /**
  * Service for handling Notifications.
  */
@@ -364,6 +385,14 @@ export interface IRepository {
    * @returns A Promise that resolves to the PutItemCommandOutput.
    */
   writeItem(item: any): Promise<PutItemCommandOutput>;
+
+  /**
+   * Writes an item to DynamoDB.
+   *
+   * @param item - The item to write.
+   * @returns A Promise that resolves to the PutItemCommandOutput.
+   */
+  writeItemCostCode(item: any): Promise<PutItemCommandOutput>;
 
   /**
    * Gets an object from S3.
