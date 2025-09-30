@@ -210,6 +210,11 @@ export const DynamoParams = (item): PutItemCommandInput => ({
   Item: marshall(item),
 });
 
+export const DynamoParamsPendingReceipts = (item): PutItemCommandInput => ({
+  TableName: 'Pending_Receipts',
+  Item: marshall(item),
+});
+
 /**
  * Generates parameters for putting an item into a DynamoDB table.
  *
