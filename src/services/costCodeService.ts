@@ -48,4 +48,32 @@ export class CostCodeService {
     console.info(`Deleting mapping with ID: ${mappingId}`);
     return await this.repository.removeItem('CostCode_GLAccounts', 'cost_code', mappingId);
   }
+
+  async patchCostCodeTable(mappingId: any, item: any): Promise<any> {
+    const indexMapping: Record<string, string> = {
+      gl_account: 'cost_code', // for item value gl_account, use cost_code as the index column
+    };
+    const updates: Record<string, AttributeValue> = {};
+    // Run all uniqueness checks concurrently
+    await Promise.all(
+      Object.entries(indexMapping)
+        .filter(([key]) => item[key]) // Filter out missing fields
+        .map(async ([key, indexName]) => {
+          const value = item[key];
+          if (Array.isArray(value)) {
+            // Already DynamoDB AttributeValues
+            updates[key] = {L: value};
+          } else {
+            updates[key] = {S: value};
+          }
+        }),
+    );
+    console.info(`Patching item with ID: ${mappingId}`, updates);
+    return await this.repository.patchItem(
+      'CostCode_GLAccounts',
+      'cost_code',
+      mappingId,
+      updates,
+    );
+  }
 }
