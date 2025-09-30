@@ -76,9 +76,15 @@ export const processReceipts = async (event: any): Promise<any> => {
 export const listS3ObjectsByEmailHandler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
+  let body: any;
   try {
     console.log('🚀 listS3ObjectsByEmailHandler triggered');
-    const body = JSON.parse(event.body);
+    console.log("📋 Full event:", JSON.stringify(event, null, 2));
+    if (typeof event.body === "string") {
+        body = JSON.parse(event.body);
+      } else {
+        body = event.body; // already an object
+      }
     console.log('body in listS3ObjectsByEmailHandler:', JSON.stringify(body));
     const email = body.path;
     if (!email) {
