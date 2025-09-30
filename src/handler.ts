@@ -482,4 +482,22 @@ export const deleteCostCodeMappingsHandler = async (
   }
 };
 
+export const deleteJobSiteMappingsHandler = async (
+  event: APIGatewayProxyEvent,
+): Promise<APIGatewayProxyResult> => {
+  try {
+    console.log('event in deleteJobSiteMappingsHandler:', event);
+    // await jwtAuthMiddleware(event);
+    const mappingId = decodeURIComponent(event.pathParameters.mappingId);
+    console.log('mappingId in deleteJobSiteMappingsHandler:', mappingId);
+    const result = await jobSiteService.deleteJobSiteTable(mappingId);
+    console.log('result in deleteJobSiteMappingsHandler:', result);
+    return createSuccessResponse(200, result);
+  } catch (err) {
+    console.error(`Error processing deleteJobSiteMappingsHandler:`, err);
+    return createErrorResponse(500, 'Internal Server Error');
+  }
+};
+
+
 
