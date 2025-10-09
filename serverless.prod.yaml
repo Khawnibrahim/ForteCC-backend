@@ -59,6 +59,8 @@ provider:
       Resource:
         - arn:aws:s3:::${self:provider.environment.BUCKET_NAME}/*
         - arn:aws:s3:::${self:provider.environment.RECEIPT_BUCKET_NAME}/*
+        - arn:aws:s3:::${self:provider.environment.BUCKET_NAME}
+        - arn:aws:s3:::${self:provider.environment.RECEIPT_BUCKET_NAME}
     # Permissions for SES (sending emails)
     - Effect: Allow
       Action:
