@@ -52,6 +52,7 @@ export class ReceiptsService {
   }
 
   async patchTransactions(transactionId, item) {
+    console.log("body / item", item);
     if (!item) {
       throw new Error('Item is not present');
     }
@@ -72,6 +73,8 @@ export class ReceiptsService {
       updates.gl_account = {S: item.gl_account || 'N/A'};
       updates.comment = {S: item.comment || 'N/A'};
       updates.isFormSubmitted = {N: item.isFormSubmitted || '0'};
+      updates.isSplitted = {N: item.isSplitted || '0'};
+      console.log("isSplitted", item.isSplitted);
       console.log('category', updates.category);
       console.log('site', updates.site);
       console.log('gl_account', updates.gl_account);
