@@ -321,6 +321,7 @@ export const filterTransactionsHandler = async (
       isReviewed,
       isReceiptUploaded,
       isFormSubmitted,
+      isSplitted,
     } = event.queryStringParameters || {};
     if (
       !card_no &&
@@ -334,7 +335,8 @@ export const filterTransactionsHandler = async (
       !site &&
       !isReviewed &&
       !isReceiptUploaded &&
-      !isFormSubmitted
+      !isFormSubmitted &&
+      !isSplitted
     ) {
       return createErrorResponse(400, 'At least one filter parameter is required');
     }
@@ -353,6 +355,7 @@ export const filterTransactionsHandler = async (
       isReviewed,
       isReceiptUploaded,
       isFormSubmitted,
+      isSplitted,
     });
     return createSuccessResponse(200, response);
   } catch (err) {
