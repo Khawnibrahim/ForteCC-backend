@@ -179,6 +179,7 @@ export class TransactionsService {
     const filterKey = Object.keys(indexMap).find(
       (key) => filters[key as keyof typeof filters] !== undefined,
     );
+
     const indexName = indexMap[filterKey];
     const keyValue = filters[filterKey];
     const {filterExpression, expressionAttributeValues} = this.buildFilterExpressions({
@@ -198,11 +199,7 @@ export class TransactionsService {
     console.log('filterExpression', filterExpression);
     console.log('expressionAttributeValues', expressionAttributeValues);
 
-    // console.log('filterKey', filterKey);
-    // console.log('keyValue', keyValue);
-    // console.log('indexName', indexName);
-    // console.log('filterExpression', filterExpression);
-    // console.log('expressionAttributeValues', expressionAttributeValues);
+
     let queryParams: any;
     let response: any;
     // if we are given posted_date, we need to use scan with range
@@ -232,6 +229,9 @@ export class TransactionsService {
   //   const queryParams = DynamoQueryWithIndexParamsString(index, column, value, table);
   //   return await this.repository.queryItemsWithIndex(queryParams);
   // }
+
+
+
   /**
    * 
    * @param oldImage 

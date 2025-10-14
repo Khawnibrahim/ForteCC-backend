@@ -34,7 +34,6 @@ export const indexMap = {
   isReviewed: 'ReviewStatusIndex',
   isReceiptUploaded: 'ReceiptStatusIndex',
   isFormSubmitted: 'IsFormSubmittedIndex',
-  isSplitted: 'IsSplittedIndex',
 } as const;
 
 /**

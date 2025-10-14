@@ -341,7 +341,6 @@ export const filterTransactionsHandler = async (
       return createErrorResponse(400, 'At least one filter parameter is required');
     }
     console.log('isReceiptUploaded in filter transaction:', isReceiptUploaded);
-    console.log('isSplitted in filter transaction:', isSplitted);
     // Call the extracted service method
     const response = await transactionsService.filterTransactions({
       card_no,
