@@ -53,7 +53,7 @@ import {ReceiptsService} from './services/receiptsService';
 import {TransactionsService} from './services/transactionsService';
 import {CostCodeService} from './services/costCodeService';
 import {JobSiteService} from './services/jobSiteService';
-// import {PendingReceiptsService} from './services/pendingReceiptsService';
+import {PendingReceiptsService} from './services/pendingReceiptsService';
 import {S3ListService} from './services/s3ListService';
 /**
  * Registers the S3 client as a dependency.
@@ -135,10 +135,11 @@ container.register(IHandleCSVService, {useClass: HandleCSVService});
 container.register(IReceiptsService, {useClass: ReceiptsService});
 
 
+
 /**
  * Registers the PendingReceiptsService as a dependency.
  */
-// container.register(IPendingReceiptsService, {useClass: PendingReceiptsService});
+container.register(IPendingReceiptsService, {useClass: PendingReceiptsService});
 
 /**
  * Registers the S3ListService as a dependency.
