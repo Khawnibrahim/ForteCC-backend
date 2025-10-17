@@ -51,12 +51,14 @@ export class PendingReceiptsService {
     return items;
   }
 
-  async patchTransactions(receipt_id, item) {
+  async patchTransactions(receipt_id, item) { // triggered automatically when file uploaded on s3 and also when form is submitted
     if (!item) {
       throw new Error('Item is not present');
     }
     const updates: Record<string, AttributeValue> = {};
-    if (typeof item === 'string') {
+    if (typeof item === 'string') { // If item is a string, it's the receipt key address that needs to be updated
+      let emailObjectKey = item.split('/')[1];
+      updates.emailId = {S: emailObjectKey};
       updates.receiptObjectKey = {S: item};
     } else {
       if (!item.cost_code || !item.job_no) {
@@ -65,7 +67,7 @@ export class PendingReceiptsService {
       // If item is an object, check for cost_
       updates.cost_code = {S: item.cost_code};
       updates.job_no = {S: item.job_no};
-      updates.isReceiptUploaded = {N: item.isReceiptUploaded || '0'}; // Only set this if both cost_code and job_no are present
+      updates.isReceiptUploaded = {N: item.isReceiptUploaded || '1'}; // for pending receipts, isReceiptUploaded is always 1
       // Optional fields are updated independently
       updates.category = {S: item.category || 'N/A'};
       updates.site = {S: item.site || 'N/A'};

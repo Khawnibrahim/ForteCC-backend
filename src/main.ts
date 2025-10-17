@@ -205,6 +205,6 @@ export const receiptsService: IReceiptsService = container.resolve(ReceiptsServi
 
 export const transactionsService: any = container.resolve(TransactionsService);
 
-// export const pendingReceiptsService: IPendingReceiptsService = container.resolve(PendingReceiptsService);
+export const pendingReceiptsService: IPendingReceiptsService = container.resolve(PendingReceiptsService);
 
 export const s3ListService: IS3ListService = container.resolve(IS3ListService);
