@@ -168,17 +168,17 @@ export class TransactionsService {
   }
 
   async filterTransactions(filters: IFilterTransactionsParams) {
-    const {isReviewed, isReceiptUploaded, site, isFormSubmitted, card_no, user_name, email, job_no, cost_code, gl_account} = filters;
+    const {isReviewed, isReceiptUploaded, site, isFormSubmitted, card_no, user_name, email, job_no, cost_code, gl_account, isSplitted} = filters;
     // convert isReviewd and isReceiptUploaded to numbers if they are defined
     filters.isReviewed = isReviewed ? Number(isReviewed) : undefined;
     filters.isReceiptUploaded = isReceiptUploaded ? Number(isReceiptUploaded) : undefined;
     filters.site = site ? String(site) : undefined;
     filters.isFormSubmitted = filters.isFormSubmitted ? Number(filters.isFormSubmitted) : undefined;
+    filters.isSplitted = filters.isSplitted ? Number(filters.isSplitted) : undefined;
     // Determine the primary filter (first non-undefined key from the prioritized list)
     const filterKey = Object.keys(indexMap).find(
       (key) => filters[key as keyof typeof filters] !== undefined,
     );
-
     const indexName = indexMap[filterKey];
     const keyValue = filters[filterKey];
     const {filterExpression, expressionAttributeValues} = this.buildFilterExpressions({
@@ -198,7 +198,11 @@ export class TransactionsService {
     console.log('filterExpression', filterExpression);
     console.log('expressionAttributeValues', expressionAttributeValues);
 
-
+    // console.log('filterKey', filterKey);
+    // console.log('keyValue', keyValue);
+    // console.log('indexName', indexName);
+    // console.log('filterExpression', filterExpression);
+    // console.log('expressionAttributeValues', expressionAttributeValues);
     let queryParams: any;
     let response: any;
     // if we are given posted_date, we need to use scan with range
@@ -228,9 +232,6 @@ export class TransactionsService {
   //   const queryParams = DynamoQueryWithIndexParamsString(index, column, value, table);
   //   return await this.repository.queryItemsWithIndex(queryParams);
   // }
-
-
-
   /**
    * 
    * @param oldImage 
