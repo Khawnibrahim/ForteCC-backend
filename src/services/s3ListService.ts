@@ -44,128 +44,31 @@ export class S3ListService {
   }
 
   /**
-   * Lists all S3 objects under the specified email prefix with additional metadata.
+   * copy an object to a different prefix (folder) within the same bucket.
    *
-   * @param email - The email address to use as prefix for listing objects.
-   * @returns A Promise that resolves to a formatted list of S3 objects with metadata.
+   * @param sourceKey - The current key of the object to copy.
+   * @param destinationKey - The new key for the object.
+   * @returns A Promise that resolves when the copy is complete.
    */
-  async listObjectsByEmailWithMetadata(email: string): Promise<any> {
+  async copyObject(sourceKey: string, destinationKey: string): Promise<void> {
     try {
-      console.log(`🔍 Listing S3 objects with metadata for email: ${email}`);
-
-      const result = await this.listObjectsByEmail(email);
-
-      console.log(
-        `✅ Retrieved ${JSON.stringify(result)} objects with metadata for email: ${email}`,
-      );
-      // Format the response with additional metadata
-      const formattedObjects =
-        result.Contents?.filter((object) => (object.Size !== 0 && !object.Key?.endsWith('/')) || object.Key !== email).map(
-          (object) => ({
-            key: object.Key,
-            lastModified: object.LastModified,
-            size: object.Size,
-            storageClass: object.StorageClass,
-            etag: object.ETag,
-            filename: object.Key?.split('/').pop() || '',
-            email: object.Key?.split('/')[1] || '', // 👈 careful: [0] = "pending", [1] = actual email
-            fileType: this.getFileType(object.Key || ''),
-            humanReadableSize: this.formatFileSize(object.Size || 0),
-          }),
-        ) || [];
-
-      console.log('Formatted Objects:', formattedObjects);
-
-      return {
-        email,
-        totalObjects: formattedObjects.length,
-        totalSize: result.Contents?.reduce((sum, obj) => sum + (obj.Size || 0), 0) || 0,
-        objects: formattedObjects,
-        // Group by file type
-        objectsByType: this.groupObjectsByType(formattedObjects),
-      };
+      console.log(`🚚 Copying object from ${sourceKey} to ${destinationKey}`);
+      await this.repository.copyObject(sourceKey, destinationKey);
+      console.log(`✅ Successfully copied object from ${sourceKey} to ${destinationKey}`);
     } catch (error) {
-      console.error(`❌ Error listing S3 objects with metadata for email ${email}:`, error);
+      console.error(`❌ Error copying object from ${sourceKey} to ${destinationKey}:`, error);
       throw error;
     }
   }
 
-  /**
-   * Determines the file type based on the file extension.
-   *
-   * @param filename - The filename to analyze.
-   * @returns The file type category.
-   */
-  private getFileType(filename: string): string {
-    const extension = filename.split('.').pop()?.toLowerCase() || '';
-
-    const typeMap: {[key: string]: string} = {
-      // Images
-      jpg: 'image',
-      jpeg: 'image',
-      png: 'image',
-      gif: 'image',
-      bmp: 'image',
-      webp: 'image',
-      svg: 'image',
-
-      // Documents
-      pdf: 'document',
-      doc: 'document',
-      docx: 'document',
-      xls: 'document',
-      xlsx: 'document',
-      ppt: 'document',
-      pptx: 'document',
-      txt: 'document',
-
-      // Archives
-      zip: 'archive',
-      rar: 'archive',
-      '7z': 'archive',
-      tar: 'archive',
-      gz: 'archive',
-
-      // CSV files (specific to your use case)
-      csv: 'data',
-
-      // Default
-      unknown: 'unknown',
-    };
-
-    return typeMap[extension] || 'unknown';
+  async deleteObject(key: string): Promise<void> {
+    try {
+      console.log(`🗑️ Deleting object at ${key}`);
+      await this.repository.deleteObject(key);
+    } catch (error) {
+      console.error(`❌ Error deleting object at ${key}:`, error);
+      throw error;
+    }
   }
 
-  /**
-   * Formats file size in bytes to human-readable format.
-   *
-   * @param bytes - The file size in bytes.
-   * @returns Human-readable file size.
-   */
-  private formatFileSize(bytes: number): string {
-    if (bytes === 0) return '0 Bytes';
-
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  }
-
-  /**
-   * Groups objects by their file type.
-   *
-   * @param objects - Array of formatted objects.
-   * @returns Objects grouped by file type.
-   */
-  private groupObjectsByType(objects: any[]): {[key: string]: any[]} {
-    return objects.reduce((groups, obj) => {
-      const type = obj.fileType;
-      if (!groups[type]) {
-        groups[type] = [];
-      }
-      groups[type].push(obj);
-      return groups;
-    }, {});
-  }
 }

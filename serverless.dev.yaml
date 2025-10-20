@@ -374,6 +374,7 @@ functions:
     timeout: 30 # Increased timeout for stream processing
 
    # Lambda for listening to DynamoDB stream events (insert new csv to Transactions_table triggers: changes to Card_Mappings_table)
+  
   processNewTransactions:
     handler: dist/src/handler.handleTransactionDynamoDBStream
     events:
@@ -416,6 +417,23 @@ functions:
             allowCredentials: false
     environment:
       BUCKET_NAME: ${self:provider.environment.BUCKET_NAME}
+  
+  # Lambda for associating pending receipts with transactions
+  associatePendingReceipts:
+    handler: dist/src/handler.associatePendingReceipts
+    events:
+      - http:
+          path: /associate-pending-receipts
+          method: post
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+    environment:
+      BUCKET_NAME: ${self:provider.environment.RECEIPT_BUCKET_NAME}
   # Lambda for processing notifications via cron job
   processNotifications:
     handler: dist/src/handler.handleNotifications

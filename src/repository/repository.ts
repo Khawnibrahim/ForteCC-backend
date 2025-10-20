@@ -11,7 +11,7 @@ import {
   IScanCommandFactory,
   IRemoveItemCommandFactory,
 } from '../interfaces';
-import {S3Client, PutObjectOutput, GetObjectOutput, ListObjectsV2CommandOutput, ListObjectsV2Command} from '@aws-sdk/client-s3';
+import {S3Client, PutObjectOutput, GetObjectOutput, ListObjectsV2CommandOutput, ListObjectsV2Command, CopyObjectCommand, DeleteObjectCommand} from '@aws-sdk/client-s3';
 import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
 import {
   DynamoDBClient,
@@ -133,9 +133,46 @@ export class Repository {
    *
    * @returns {Promise<void>} - A Promise that resolves when the deletion is complete.
    */
-  async deleteObject(): Promise<void> {
-    // Implementation for deleting an object from S3
+  async deleteObject(key: string): Promise<void> {
+    try {
+      const params = {
+        Bucket: process.env.BUCKET_NAME,
+        Key: key,
+      };
+      const command = new DeleteObjectCommand(params);
+      console.info(`deleting the object now...`);
+      await this.s3Client.send(command);
+    } catch (err) {
+      throw new Error(`Error while trying to delete object: ${err.message}`);
+    }
   }
+
+
+/**
+ * Copies an object within S3.
+ *
+ * @param sourceKey - The key of the source object.
+ * @param destinationKey - The key of the destination object.
+ * @returns A Promise that resolves when the copy operation is complete.
+ */
+
+async copyObject(sourceKey: string, destinationKey: string): Promise<void> {
+  try {
+    const params = {
+      Bucket: process.env.BUCKET_NAME,
+      CopySource: `${process.env.BUCKET_NAME}/${sourceKey}`,
+      Key: destinationKey,
+    };
+    const command = new CopyObjectCommand(params);
+    console.info(`copying the object from ${sourceKey} to ${destinationKey}...`);
+    await this.s3Client.send(command);
+  } catch (err) {
+    throw new Error(`Error while trying to copy object: ${err.message}`);
+  }
+}
+
+
+
 
   /**
    * Writes an item to DynamoDB.
