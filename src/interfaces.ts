@@ -408,13 +408,9 @@ export interface IS3ListService {
    */
   listObjectsByEmail(email: string): Promise<any>;
 
-  /**
-   * Lists all S3 objects under the specified email prefix with additional metadata.
-   *
-   * @param email - The email address to use as prefix for listing objects.
-   * @returns A Promise that resolves to a formatted list of S3 objects with metadata.
-   */
-  listObjectsByEmailWithMetadata(email: string): Promise<any>;
+  copyObject(sourceKey: string, destinationKey: string, bucketName: string): Promise<void>;
+
+  deleteObject(key: string, bucketName: string): Promise<void>;
 }
 
 /**
@@ -434,6 +430,9 @@ export interface IRepository {
     transactionId?: any,
   ): Promise<PutObjectCommandOutput>;
 
+  deleteObject(key: string): Promise<void>;
+
+  copyObject(sourceKey: string, destinationKey: string): Promise<void>;
   /**
    * Writes an item to DynamoDB.
    *

@@ -100,19 +100,9 @@ export const listS3ObjectsByEmailHandler = async (
     if (!email) {
       return createErrorResponse(400, 'Email path parameter is required');
     }
-
-    // Check if the request wants metadata (query parameter)
-    const includeMetadata = body.includeMetadata === 'true';
-    
     console.log(`📧 Listing S3 objects for email: ${email}`);
-    console.log(`📊 Include metadata: ${includeMetadata}`);
-
-    let result;
-    if (includeMetadata) {
-      result = await s3ListService.listObjectsByEmailWithMetadata(email);
-    } else {
-      result = await s3ListService.listObjectsByEmail(email);
-    }
+    let result = await s3ListService.listObjectsByEmail(email);
+    
     console.log(`✅ Successfully listed ${result.Contents?.length || result.totalObjects || 0} objects for email: ${email}`);
     return createSuccessResponse(200, result);
   } catch (err) {
@@ -296,6 +286,8 @@ export const handleMappingsDynamoDBStream = async (event: any): Promise<void> =>
   }
 };
 
+
+// add data to transactions table
 export const patchTransactionsHandler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
@@ -311,6 +303,36 @@ export const patchTransactionsHandler = async (
     return createErrorResponse(500, err.message);
   }
 };
+
+
+
+export const associatePendingReceipts = async (
+  event: APIGatewayProxyEvent,
+): Promise<APIGatewayProxyResult> => {
+  try {
+    console.log('event in associatePendingReceipts:', event);
+    // await jwtAuthMiddleware(event);
+    const body = JSON.parse(event.body);
+    const receiptObjectKey = body.receiptObjectKey;
+    const transactionId = body.transactionId;
+    const receiptId_FileName = receiptObjectKey.split('/')[2]; // Extract the receiptId_FileName from pending/email/receiptId_FileName
+    const FileName = receiptId_FileName.split('_').slice(1).join('_'); // Extract the filename part after receiptId_
+    console.log('FileName in associatePendingReceipts:', FileName);
+    const newObjectKey = transactionId + '_' + FileName;
+    console.log('newObjectKey in associatePendingReceipts:', newObjectKey);
+    // copy the file from pending/ to receipts/ in s3
+    await s3ListService.copyObject(receiptObjectKey, newObjectKey, process.env.S3_BUCKET_NAME!);
+    // call the patchTransactions method to add data to transactions table
+    const patchItem = await receiptsService.patchTransactions(transactionId, body);
+    // delete the file from pending/ in s3 after successful patch
+    await s3ListService.deleteObject(receiptObjectKey, process.env.S3_BUCKET_NAME!);
+    return createSuccessResponse(200, patchItem);
+  } catch (err) {
+    console.error(`Error processing associatePendingReceipts:`, err);
+    return createErrorResponse(500, err.message);
+  }
+};
+
 
 export const filterTransactionsHandler = async (
   event: APIGatewayProxyEvent,
