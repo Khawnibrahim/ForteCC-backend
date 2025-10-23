@@ -15,6 +15,9 @@ provider:
     BUCKET_NAME: ${self:provider.stackName}-bucket-${opt:stage, 'prod'}
     TRANSACTIONS_TABLE: Transactions
     CREDIT_CARD_MAPPINGS_TABLE: Credit_Card_Mappings
+    COSTCODE_GLACCOUNTS_TABLE: CostCode_GLAccounts
+    JOB_SITE_TABLE: Job_Site
+    RECEIPT_TABLE: Pending_Receipts
     SES_SENDER_EMAIL: noreply@fortecc.com
   
   iamRoleStatements:
@@ -31,6 +34,7 @@ provider:
         - dynamodb:DescribeStream
         - dynamodb:GetRecords
         - dynamodb:GetShardIterator
+        - dynamodb:DeleteItem
       Resource:
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/CardNoIndex
@@ -43,10 +47,17 @@ provider:
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/JobNoIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/GLAccountIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/IsFormSubmittedIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/IsSplittedIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/UserEmailIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/UserNameIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/CardNoIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.COSTCODE_GLACCOUNTS_TABLE}
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.JOB_SITE_TABLE}
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.RECEIPT_TABLE}
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.RECEIPT_TABLE}/index/ReceiptIdIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.RECEIPT_TABLE}/index/UserEmailIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.RECEIPT_TABLE}/index/UserNameIndex
 
     # Permissions for S3
     - Effect: Allow
@@ -126,6 +137,8 @@ resources:
             AttributeType: S
           - AttributeName: isFormSubmitted
             AttributeType: N
+          - AttributeName: isSplitted
+            AttributeType: N
           
         KeySchema:
           - AttributeName: transaction_id
@@ -198,6 +211,12 @@ resources:
                 KeyType: HASH
             Projection:
               ProjectionType: ALL
+          - IndexName: IsSplittedIndex
+            KeySchema:
+              - AttributeName: isSplitted
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
 
     CreditCardMappingsTable:
       Type: AWS::DynamoDB::Table
@@ -240,6 +259,68 @@ resources:
                 KeyType: HASH
             Projection:
               ProjectionType: ALL
+
+    CostCodeGLAccountsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.COSTCODE_GLACCOUNTS_TABLE}
+        AttributeDefinitions:
+          - AttributeName: cost_code
+            AttributeType: S
+        KeySchema:
+          - AttributeName: cost_code
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+
+    JobSiteTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.JOB_SITE_TABLE}
+        AttributeDefinitions:
+          - AttributeName: job_no
+            AttributeType: S
+        KeySchema:
+          - AttributeName: job_no
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+    
+    ReceiptTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.RECEIPT_TABLE}
+        AttributeDefinitions:
+          - AttributeName: user_name
+            AttributeType: S
+          - AttributeName: email
+            AttributeType: S
+          - AttributeName: receipt_id # this is the name of the receipt file. with some random string appended to it
+            AttributeType: S
+        KeySchema:
+          - AttributeName: receipt_id
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+        GlobalSecondaryIndexes:
+          - IndexName: UserEmailIndex
+            KeySchema:
+              - AttributeName: email
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: UserNameIndex
+            KeySchema:
+              - AttributeName: user_name
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: ReceiptIdIndex
+            KeySchema:
+              - AttributeName: receipt_id
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+
+
+
 ##################
 #      OUTPUTS   #
 ##################
@@ -256,6 +337,19 @@ resources:
       Value: !Ref CreditCardMappingsTable
       Export:
         Name: CreditCardMappingsTableName
+    CostCodeGLAccountsTableName:
+      Value: !Ref CostCodeGLAccountsTable
+      Export:
+        Name: CostCodeGLAccountsTableName
+    JobSiteTableName:
+      Value: !Ref JobSiteTable
+      Export:
+        Name: JobSiteTableName
+    ReceiptTableName:
+      Value: !Ref ReceiptTable
+      Export:
+        Name: ReceiptTableName
+
 #############################
 #       LAMBDA FUNCTIONS    #
 #############################
@@ -286,6 +380,24 @@ functions:
       CREDIT_CARD_MAPPINGS_TABLE: ${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
       TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE} # Table to update
  
+# Lambda for associating pending receipts with transactions
+
+  associatePendingReceipts:
+    handler: dist/src/handler.associatePendingReceipts
+    events:
+      - http:
+          path: /associate-pending-receipts
+          method: post
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+    environment:
+      BUCKET_NAME: ${self:provider.environment.RECEIPT_BUCKET_NAME}
+
    # Lambda for listening to DynamoDB stream events (inserts on Transactoins_table)
   processNewTransactions:
     handler: dist/src/handler.handleTransactionDynamoDBStream
@@ -337,6 +449,7 @@ functions:
     environment:
       SES_SENDER_EMAIL: ${self:provider.environment.SES_SENDER_EMAIL}  # SES sender email for notifications
     timeout: 15
+  
   # Lambda for processing credit card mappings
   manageCreditCardMappings:
     handler: dist/src/handler.creditCardMappingsHandler
@@ -365,6 +478,71 @@ functions:
       CREDIT_CARD_MAPPINGS_TABLE: ${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
     timeout: 15
 
+  # Lambda for deleting credit card mappings
+  deleteCreditCardMappings:
+    handler: dist/src/handler.deleteCreditCardMappingsHandler
+    events:
+      - http:
+          path: /credit-card-mappings/delete/{mappingId}
+          method: delete
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
+
+
+  # Lambda for deleting cost code mappings
+  deleteCostCodeMappings:
+    handler: dist/src/handler.deleteCostCodeMappingsHandler
+    events:
+      - http:
+          path: /costcode-mappings/delete/{mappingId}
+          method: delete
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
+  # Lambda for deleting job site mappings
+  deleteJobSiteMappings:
+    handler: dist/src/handler.deleteJobSiteMappingsHandler
+    events:
+      - http:
+          path: /jobsite-mappings/delete/{mappingId}
+          method: delete
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
+  # Lambda for listing S3 objects by email prefix
+  listS3ObjectsByEmail:
+    handler: dist/src/handler.listS3ObjectsByEmailHandler
+    events:
+      - http:
+          path: /s3-objects
+          method: post
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+    environment:
+      BUCKET_NAME: ${self:provider.environment.RECEIPT_BUCKET_NAME}
+    timeout: 15
+    
   fetchTransactions:
     handler: dist/src/handler.fetchTransactionsHandler
     events:
@@ -425,7 +603,6 @@ functions:
                 job_no: false
                 posted_date: false
                 gl_account: false
-
           cors:
             origins:
               - '*'
@@ -491,6 +668,62 @@ functions:
               - Authorization
               - Content-Type
             allowCredentials: false
+
+  manageCostCodeMappings:
+    handler: dist/src/handler.costCodeMappingsHandler
+    events:
+      - http:
+          path: /costcode-mappings
+          method: post
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+      - http:
+          path: /costcode-mappings/{mappingId}
+          method: patch
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+    environment:
+      COSTCODE_GLACCOUNTS_TABLE: ${self:provider.environment.COSTCODE_GLACCOUNTS_TABLE}
+    timeout: 15
+
+  manageJobSiteMappings:
+    handler: dist/src/handler.jobSiteMappingsHandler
+    events:
+      - http:
+          path: /jobsite-mappings
+          method: post
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+
+      - http:
+          path: /jobsite-mappings/{mappingId}
+          method: patch
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
+    environment:
+      JOB_SITE_TABLE: ${self:provider.environment.JOB_SITE_TABLE}
+    timeout: 15
+
 custom:
   customDomain:
     domainName: api.receipt.app.fortecc.com
