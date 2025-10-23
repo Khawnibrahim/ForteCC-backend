@@ -286,6 +286,8 @@ export const handleMappingsDynamoDBStream = async (event: any): Promise<void> =>
   }
 };
 
+
+// add data to transactions table
 export const patchTransactionsHandler = async (
   event: APIGatewayProxyEvent,
 ): Promise<APIGatewayProxyResult> => {
@@ -313,7 +315,8 @@ export const associatePendingReceipts = async (
     const body = JSON.parse(event.body);
     const receiptObjectKey = body.receiptObjectKey;
     const transactionId = body.transactionId;
-    const FileName = receiptObjectKey.split('/')[2];
+    const receiptId_FileName = receiptObjectKey.split('/')[2]; // Extract the receiptId_FileName from pending/email/receiptId_FileName
+    const FileName = receiptId_FileName.split('_').slice(1).join('_'); // Extract the filename part after receiptId_
     console.log('FileName in associatePendingReceipts:', FileName);
     const newObjectKey = transactionId + '_' + FileName;
     console.log('newObjectKey in associatePendingReceipts:', newObjectKey);
