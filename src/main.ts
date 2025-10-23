@@ -24,6 +24,10 @@ import {
   ISESCommandFactory,
   IScanCommandFactory,
   IReceiptsService,
+  ICostCodeService,
+  IJobSiteService,
+  IPendingReceiptsService,
+  IS3ListService,
 } from './interfaces';
 
 
@@ -47,7 +51,10 @@ import {CardMappingService} from './services/cardMappingService';
 import {NotificationsService} from './services/notificationsService';
 import {ReceiptsService} from './services/receiptsService';
 import {TransactionsService} from './services/transactionsService';
-
+import {CostCodeService} from './services/costCodeService';
+import {JobSiteService} from './services/jobSiteService';
+import {PendingReceiptsService} from './services/pendingReceiptsService';
+import {S3ListService} from './services/s3ListService';
 /**
  * Registers the S3 client as a dependency.
  */
@@ -127,10 +134,27 @@ container.register(IHandleCSVService, {useClass: HandleCSVService});
  */
 container.register(IReceiptsService, {useClass: ReceiptsService});
 
+
+
+/**
+ * Registers the PendingReceiptsService as a dependency.
+ */
+container.register(IPendingReceiptsService, {useClass: PendingReceiptsService});
+
+/**
+ * Registers the S3ListService as a dependency.
+ */
+container.register(IS3ListService, {useClass: S3ListService});
+
 /**
  * Registers the CardMappingService as a dependency.
  */
 container.register(ICardMappingService, {useClass: CardMappingService});
+
+/**
+ * Registers the CostCodeService as a dependency.
+ */
+container.register(ICostCodeService, {useClass: CostCodeService});
 
 /**
  * Registers the NotificationsService as a dependency.
@@ -164,6 +188,12 @@ export const handleCSVService: IHandleCSVService = container.resolve(IHandleCSVS
 export const cardMappingService: ICardMappingService = container.resolve(CardMappingService);
 
 /**
+ * Resolves the CostCodeService from the container.
+ */
+export const costCodeService: ICostCodeService = container.resolve(CostCodeService);
+
+export const jobSiteService: IJobSiteService = container.resolve(JobSiteService);
+/**
  * Resolves the NotificationsService from the container.
  */
 export const notificationsService: INotificationsService = container.resolve(NotificationsService);
@@ -175,3 +205,6 @@ export const receiptsService: IReceiptsService = container.resolve(ReceiptsServi
 
 export const transactionsService: any = container.resolve(TransactionsService);
 
+export const pendingReceiptsService: IPendingReceiptsService = container.resolve(PendingReceiptsService);
+
+export const s3ListService: IS3ListService = container.resolve(IS3ListService);

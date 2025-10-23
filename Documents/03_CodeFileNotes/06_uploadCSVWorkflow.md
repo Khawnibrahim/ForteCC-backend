@@ -1,6 +1,5 @@
 ### 1. **Uploading the CSV File**
    - **Function**: This part is typically handled by an API Gateway endpoint that triggers the `fileUploadToS3Handler` function.
-   - **Relevant Function**:
    - **Purpose**: Handles the HTTP request to upload the CSV file to an S3 bucket.
 
 ---
@@ -8,7 +7,7 @@
 
 **Lambda_Trigger**
 
-processCsvFile
+processCsvFile - This will be triggered on create object type of s3 events.
 
 ### 2. **Processing the S3 Object**
    - **Function**: `processS3Event`

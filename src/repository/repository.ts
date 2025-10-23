@@ -11,7 +11,7 @@ import {
   IScanCommandFactory,
   IRemoveItemCommandFactory,
 } from '../interfaces';
-import {S3Client, PutObjectOutput, GetObjectOutput} from '@aws-sdk/client-s3';
+import {S3Client, PutObjectOutput, GetObjectOutput, ListObjectsV2CommandOutput, ListObjectsV2Command, CopyObjectCommand, DeleteObjectCommand} from '@aws-sdk/client-s3';
 import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
 import {
   DynamoDBClient,
@@ -27,12 +27,15 @@ import {
   S3Params,
   S3ParamsForReceiptUpload,
   DynamoParams,
+  DynamoParamsCostCode,
+  DynamoParamsJobSite,
   S3GetParams,
   DynamoBatchParams,
   DynamoPatchParams,
   DynamoScanParams,
   DynamoRemoveParams,
   DynamoDeleteParams,
+  DynamoParamsPendingReceipts,
 } from './params';
 import {unmarshall} from '@aws-sdk/util-dynamodb';
 
@@ -97,13 +100,79 @@ export class Repository {
   }
 
   /**
+   * Lists objects in S3 bucket with the specified prefix.
+   *
+   * @param prefix - The prefix to filter objects by.
+   * @returns {Promise<ListObjectsV2CommandOutput>} - A Promise that resolves to the list of S3 objects.
+   */
+  async listS3Objects(prefix: string): Promise<ListObjectsV2CommandOutput> {
+    try {
+      console.log(`🔍 Listing S3 objects with prefix: ${prefix}`);
+      
+      const params = {
+        Bucket: process.env.BUCKET_NAME,
+        Prefix: prefix,
+        MaxKeys: 1000, // Limit to 1000 objects per request
+      };
+      
+      const command = new ListObjectsV2Command(params);
+      console.info(`Listing objects from S3 bucket: ${process.env.BUCKET_NAME}`);
+      
+      const result = await this.s3Client.send(command);
+      console.log(`✅ Found ${result.Contents?.length || 0} objects with prefix: ${prefix}`);
+      
+      return result;
+    } catch (error) {
+      console.error(`❌ Error listing S3 objects with prefix ${prefix}:`, error);
+      throw new Error(`Error while listing S3 objects: ${error.message}`);
+    }
+  }
+
+  /**
    * Deletes an object from S3.
    *
    * @returns {Promise<void>} - A Promise that resolves when the deletion is complete.
    */
-  async deleteObject(): Promise<void> {
-    // Implementation for deleting an object from S3
+  async deleteObject(key: string): Promise<void> {
+    try {
+      const params = {
+        Bucket: process.env.BUCKET_NAME,
+        Key: key,
+      };
+      const command = new DeleteObjectCommand(params);
+      console.info(`deleting the object now...`);
+      await this.s3Client.send(command);
+    } catch (err) {
+      throw new Error(`Error while trying to delete object: ${err.message}`);
+    }
   }
+
+
+/**
+ * Copies an object within S3.
+ *
+ * @param sourceKey - The key of the source object.
+ * @param destinationKey - The key of the destination object.
+ * @returns A Promise that resolves when the copy operation is complete.
+ */
+
+async copyObject(sourceKey: string, destinationKey: string): Promise<void> {
+  try {
+    const params = {
+      Bucket: process.env.BUCKET_NAME,
+      CopySource: `${process.env.BUCKET_NAME}/${sourceKey}`,
+      Key: destinationKey,
+    };
+    const command = new CopyObjectCommand(params);
+    console.info(`copying the object from ${sourceKey} to ${destinationKey}...`);
+    await this.s3Client.send(command);
+  } catch (err) {
+    throw new Error(`Error while trying to copy object: ${err.message}`);
+  }
+}
+
+
+
 
   /**
    * Writes an item to DynamoDB.
@@ -115,14 +184,76 @@ export class Repository {
     try {
       console.log('item', JSON.stringify(item, null, 2));
       const params = DynamoParams(item);
-      console.log('params', params);
+      console.log('params', JSON.stringify(params, null, 2));
       const command = this.putItemCommandFactory.create(params);
       console.info(`inserting the item now...`);
+      console.info('command', JSON.stringify(command, null, 2));
       return await this.dynamoClient.send(command);
     } catch (err) {
       throw new Error(`Error while trying to write Item: ${err.message}`);
     }
   }
+
+  /**
+   * Writes an item to DynamoDB.
+   *
+   * @param {any} item - The item to write to DynamoDB.
+   * @returns {Promise<PutItemOutput>} - A Promise that resolves to the write result.
+   */
+  async writeItemCostCode(item: any): Promise<PutItemOutput> {
+    try {
+      console.log('item', JSON.stringify(item, null, 2));
+      const params = DynamoParamsCostCode(item);
+      console.log('params', JSON.stringify(params, null, 2));
+      const command = this.putItemCommandFactory.create(params);
+      console.info(`inserting the item now...`);
+      console.info('command', JSON.stringify(command, null, 2));
+      return await this.dynamoClient.send(command);
+    } catch (err) {
+      throw new Error(`Error while trying to write Item: ${err.message}`);
+    }
+  }
+
+   /**
+   * Writes an item to DynamoDB.
+   *
+   * @param {any} item - The item to write to DynamoDB.
+   * @returns {Promise<PutItemOutput>} - A Promise that resolves to the write result.
+   */
+  async writeItemJobSite(item: any): Promise<PutItemOutput> {
+    try {
+      console.log('item', JSON.stringify(item, null, 2));
+      const params = DynamoParamsJobSite(item);
+      console.log('params', JSON.stringify(params, null, 2));
+      const command = this.putItemCommandFactory.create(params);
+      console.info(`inserting the item now...`);
+      console.info('command', JSON.stringify(command, null, 2));
+      return await this.dynamoClient.send(command);
+    } catch (err) {
+      throw new Error(`Error while trying to write Item: ${err.message}`);
+    }
+  }
+
+   /**
+   * Writes an item to DynamoDB.
+   *
+   * @param {any} item - The item to write to DynamoDB.
+   * @returns {Promise<PutItemOutput>} - A Promise that resolves to the write result.
+   */
+  async writeItemPendingReceipt(item: any): Promise<PutItemOutput> {
+    try {
+      console.log('item', JSON.stringify(item, null, 2));
+      const params = DynamoParamsPendingReceipts(item);
+      console.log('params', JSON.stringify(params, null, 2));
+      const command = this.putItemCommandFactory.create(params);
+      console.info(`inserting the item now...`);
+      console.info('command', JSON.stringify(command, null, 2));
+      return await this.dynamoClient.send(command);
+    } catch (err) {
+      throw new Error(`Error while trying to write Item: ${err.message}`);
+    }
+  }
+
 
   /**
    * Partially updates an item in DynamoDB (patch operation).
@@ -141,7 +272,7 @@ export class Repository {
       // Generate DynamoDB UpdateItemCommandInput parameters for patching
       console.log('Updates', updates);
       const params = DynamoPatchParams(tableName, idType, id, updates);
-      console.log('params', params);
+      console.log('params', );
       if (Object.keys(updates).length === 0) {
         console.info('No fields to update');
         return;

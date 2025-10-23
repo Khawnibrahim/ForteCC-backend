@@ -50,12 +50,19 @@ export const IPutObjectCommandFactory = Symbol('IPutObjectCommandFactory');
 export const IFileUploadService = Symbol('IFileUploadService');
 
 /**
- * Service for handling file uploads to S3.
+ * Service for handeling card mapping table.
  */
 export const ICardMappingService = Symbol('ICardMappingService');
+/**
+ * Service for handeling cost code gl account table.
+ */
+export const ICostCodeService = Symbol('ICostCodeService');
+/**
+ * Service for handeling job site table.
+ */
+export const IJobSiteService = Symbol('IJobSiteService');
 
 export const INotificationsService = Symbol('INotificationsService');
-
 /**
  * Repository interface.
  */
@@ -113,6 +120,10 @@ export const IDynamoQueryParamsFactory = Symbol('IDynamoQueryParamsFactory');
 export const ISESCommandFactory = Symbol('ISESCommandFactory');
 
 export const IReceiptsService = Symbol('IReceiptsService');
+
+export const IPendingReceiptsService = Symbol('IPendingReceiptsService');
+
+export const IS3ListService = Symbol('IS3ListService');
 
 /**
  * Factory for creating PutObjectCommand instances.
@@ -312,6 +323,38 @@ export interface ICardMappingService {
   // getRecordsByJoinValues(joinValues: string[]): Promise<any[]>;
   deleteCardMappingTable(mappingId: string): Promise<UpdateItemCommandOutput>;
 }
+
+/**
+ * Service for handling CSV file processing.
+ */
+export interface ICostCodeService {
+  
+  /**
+   * Populates the CostCodeTable.
+   *
+   * @param record - The item to be put.
+   * @returns A Promise that resolves when the processing is complete.
+   */
+  populateCostCodeTable(item: any): Promise<PutItemCommandOutput>;
+  deleteCostCodeTable(mappingId: string): Promise<UpdateItemCommandOutput>;
+  patchCostCodeTable(mappingId: string, body: any): Promise<any>;
+}
+
+/**
+ * Service for handling CSV file processing.
+ */
+export interface IJobSiteService {
+  /**
+   * Populates the JobSiteTable.
+   *
+   * @param record - The item to be put.
+   * @returns A Promise that resolves when the processing is complete.
+   */
+  populateJobSiteTable(item: any): Promise<PutItemCommandOutput>;
+  deleteJobSiteTable(mappingId: string): Promise<UpdateItemCommandOutput>;
+  patchJobSiteTable(mappingId: string, body: any): Promise<any>;
+}
+
 /**
  * Service for handling Notifications.
  */
@@ -340,6 +383,36 @@ export interface IReceiptsService {
   retreiveReceipt(objectKey): Promise<any>;
 }
 
+export interface IPendingReceiptsService {
+  /**
+   * Processes the notifications.
+   *
+   * @param record - The item to be put.
+   * @returns A Promise that resolves when the processing is complete.
+   */
+  // uploadReceipt(item): Promise<any>;
+  // fetchTransactionsForUser(userName): Promise<any>;
+  patchTransactions(transactionId, item): Promise<any>;
+  // retreiveReceipt(objectKey): Promise<any>;
+}
+
+/**
+ * Service for listing S3 objects by email prefix.
+ */
+export interface IS3ListService {
+  /**
+   * Lists all S3 objects under the specified email prefix.
+   *
+   * @param email - The email address to use as prefix for listing objects.
+   * @returns A Promise that resolves to the list of S3 objects.
+   */
+  listObjectsByEmail(email: string): Promise<any>;
+
+  copyObject(sourceKey: string, destinationKey: string, bucketName: string): Promise<void>;
+
+  deleteObject(key: string, bucketName: string): Promise<void>;
+}
+
 /**
  * Repository interface for interacting with S3 and DynamoDB.
  */
@@ -357,6 +430,9 @@ export interface IRepository {
     transactionId?: any,
   ): Promise<PutObjectCommandOutput>;
 
+  deleteObject(key: string): Promise<void>;
+
+  copyObject(sourceKey: string, destinationKey: string): Promise<void>;
   /**
    * Writes an item to DynamoDB.
    *
@@ -365,6 +441,28 @@ export interface IRepository {
    */
   writeItem(item: any): Promise<PutItemCommandOutput>;
 
+  /**
+   * Writes an item to DynamoDB.
+   *
+   * @param item - The item to write.
+   * @returns A Promise that resolves to the PutItemCommandOutput.
+   */
+  writeItemCostCode(item: any): Promise<PutItemCommandOutput>;
+
+  /**
+   * Writes an item to DynamoDB table JobSite.
+   *
+   * @param item - The item to write.
+   * @returns A Promise that resolves to the PutItemCommandOutput.
+   */
+
+  writeItemJobSite(item: any): Promise<PutItemCommandOutput>;
+
+  /**
+   * @param item - The item to write.
+   * @returns A Promise that resolves to the PutItemCommandOutput.
+   */
+  writeItemPendingReceipt(item: any): Promise<PutItemCommandOutput>;
   /**
    * Gets an object from S3.
    *
@@ -411,6 +509,14 @@ export interface IRepository {
   removeAttr(tableName: string, idType: string, id: string, removeAttrs: string[]);
   scanItemsWithRange(params: any): Promise<any>
   removeItem(tableName: string, idType: string, id: string): Promise<UpdateItemCommandOutput>;
+  
+  /**
+   * Lists objects in S3 bucket with the specified prefix.
+   *
+   * @param prefix - The prefix to filter objects by.
+   * @returns A Promise that resolves to the list of S3 objects.
+   */
+  listS3Objects(prefix: string): Promise<any>;
 }
 
 /**
@@ -446,4 +552,5 @@ export interface IFilterTransactionsParams {
   isReviewed?: number;
   isReceiptUploaded?: number;
   isFormSubmitted?: number;
+  isSplitted?: number;
 }
