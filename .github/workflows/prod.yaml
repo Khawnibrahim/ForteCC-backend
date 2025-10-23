@@ -14,7 +14,6 @@ permissions:
 
 jobs:
   deploy:
-    environment: prod  # Specify the environment for deployment
     runs-on: ubuntu-latest  # 🖥️ Use latest Ubuntu VM for running the job
     steps:
       # Step 1️⃣ - Checkout the source code from the repository
@@ -50,12 +49,14 @@ jobs:
           RECEIPTS_BUCKET_NAME: ${{ secrets.PROD_RECEIPTS_BUCKET_NAME }}
           TRANSACTION_FILE_BUCKET_NAME: ${{ secrets.PROD_TRANSACTION_FILE_BUCKET_NAME }}
           ENVIRONMENT: ${{ secrets.PROD_ENVIRONMENT }}
+          DOMAIN: ${{ secrets.PROD_DOMAIN }}
         run: |
           echo "REGION=$REGION" > .env
           echo "COGNITO_USER_POOL_ID=$COGNITO_USER_POOL_ID" >> .env
           echo "RECEIPTS_BUCKET_NAME=$RECEIPTS_BUCKET_NAME" >> .env
           echo "TRANSACTION_FILE_BUCKET_NAME=$TRANSACTION_FILE_BUCKET_NAME" >> .env
           echo "ENVIRONMENT=$ENVIRONMENT" >> .env
+          echo "DOMAIN=$DOMAIN" >> .env
       # Step 7️⃣  - Build the project (example: if using TypeScript)
       - name: Build the TypeScript project
         run: npm run build

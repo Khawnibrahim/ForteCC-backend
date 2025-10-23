@@ -527,12 +527,12 @@ export const SESParams = (
         `,
       },
       Text: {
-        Data: `This is the message body in text format.`,
+        Data: `Action Required: Upload Receipts for ${count} Transaction(s)`,
       },
     },
     Subject: {
       Charset: 'UTF-8',
-      Data: `Action Required: Upload Receipts for ${count} Transaction(s)`,
+      Data: `Action Required - Receipt Upload App(${process.env.ENVIRONMENT} Environment)`,
     },
   },
   Source: 'noreply@fortecc.com', // Make sure this sender email is verified in SES
