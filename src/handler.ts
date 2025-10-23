@@ -11,7 +11,7 @@ import {
   transactionsService,
   costCodeService,
   jobSiteService,
-  // pendingReceiptsService,
+  pendingReceiptsService,
   s3ListService,
 } from './main';
 import {createSuccessResponse, createErrorResponse} from './response';
@@ -59,9 +59,19 @@ export const processReceipts = async (event: any): Promise<any> => {
   try {
     console.log('event in processReciepts:', event);
     const objectKey = decodeURIComponent(event.Records[0].s3.object.key.replace(/\+/g, ' '));
-    const transactionId = objectKey.split('_')[0];
-    const patchItem = await receiptsService.patchTransactions(transactionId, objectKey);
-    return patchItem;
+    if (objectKey.startsWith('pending/')) {
+      console.log('objectKey in processReceipts (pending):', objectKey);
+      const receiptId = uuidv4(); // Import the UUID library to generate unique IDs
+      // process the pending receipt
+      const patchItem = await pendingReceiptsService.patchTransactions(receiptId, objectKey);
+      return patchItem;
+
+    } else {
+      console.log('objectKey in processReceipts:', objectKey);
+      const transactionId = objectKey.split('_')[0];
+      const patchItem = await receiptsService.patchTransactions(transactionId, objectKey);
+      return patchItem;
+    }
   } catch (err) {
     console.error('Error processing S3 event:', err);
   }
