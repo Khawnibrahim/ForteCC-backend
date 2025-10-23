@@ -47,6 +47,7 @@ provider:
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/JobNoIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/GLAccountIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/IsFormSubmittedIndex
+        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TRANSACTIONS_TABLE}/index/IsSplittedIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/UserEmailIndex
         - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}/index/UserNameIndex
@@ -136,6 +137,8 @@ resources:
             AttributeType: S
           - AttributeName: isFormSubmitted
             AttributeType: N
+          - AttributeName: isSplitted
+            AttributeType: N
           
         KeySchema:
           - AttributeName: transaction_id
@@ -203,6 +206,12 @@ resources:
           - IndexName: IsFormSubmittedIndex
             KeySchema:
               - AttributeName: isFormSubmitted
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: IsSplittedIndex
+            KeySchema:
+              - AttributeName: isSplitted
                 KeyType: HASH
             Projection:
               ProjectionType: ALL
@@ -701,4 +710,3 @@ custom:
 plugins:
   - serverless-offline
   - serverless-domain-manager
-

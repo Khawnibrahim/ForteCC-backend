@@ -321,6 +321,7 @@ export const filterTransactionsHandler = async (
       isReviewed,
       isReceiptUploaded,
       isFormSubmitted,
+      isSplitted,
     } = event.queryStringParameters || {};
     if (
       !card_no &&
@@ -334,7 +335,8 @@ export const filterTransactionsHandler = async (
       !site &&
       !isReviewed &&
       !isReceiptUploaded &&
-      !isFormSubmitted
+      !isFormSubmitted &&
+      !isSplitted
     ) {
       return createErrorResponse(400, 'At least one filter parameter is required');
     }
@@ -353,6 +355,7 @@ export const filterTransactionsHandler = async (
       isReviewed,
       isReceiptUploaded,
       isFormSubmitted,
+      isSplitted,
     });
     return createSuccessResponse(200, response);
   } catch (err) {
@@ -468,8 +471,14 @@ export const costCodeMappingsHandler = async (
     // await jwtAuthMiddleware(event);
     const httpMethod = event.httpMethod;
     if (httpMethod === 'POST') {
-      const {cost_code, gl_account} = JSON.parse(event.body);
-      const item = {cost_code, gl_account};
+      let {cost_code, gl_account, job_no} = JSON.parse(event.body);
+      if (!job_no) {
+        job_no = [];
+      }
+      console.log("cost_code in costCodeMappingsHandler:", cost_code);
+      console.log("gl_account in costCodeMappingsHandler:", gl_account);
+      console.log("job_no in costCodeMappingsHandler:", job_no);
+      const item = {cost_code, gl_account, job_no};
       console.log('result in costCodeMappingsHandler:', item);
       const result = await costCodeService.populateCostCodeTable(item);
       return createSuccessResponse(200, result);

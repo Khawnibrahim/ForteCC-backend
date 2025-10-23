@@ -52,6 +52,7 @@ export class CostCodeService {
   async patchCostCodeTable(mappingId: any, item: any): Promise<any> {
     const indexMapping: Record<string, string> = {
       gl_account: 'cost_code', // for item value gl_account, use cost_code as the index column
+      job_no: 'cost_code', // for item value job_no, use job_no_index as the index column
     };
     const updates: Record<string, AttributeValue> = {};
     // Run all uniqueness checks concurrently

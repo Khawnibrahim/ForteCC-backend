@@ -553,4 +553,5 @@ export interface IFilterTransactionsParams {
   isReviewed?: number;
   isReceiptUploaded?: number;
   isFormSubmitted?: number;
+  isSplitted?: number;
 }
