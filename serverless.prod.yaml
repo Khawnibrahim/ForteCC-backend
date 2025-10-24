@@ -70,15 +70,12 @@ provider:
       Resource:
         - arn:aws:s3:::${self:provider.environment.BUCKET_NAME}/*
         - arn:aws:s3:::${self:provider.environment.RECEIPT_BUCKET_NAME}/*
-        - arn:aws:s3:::${self:provider.environment.BUCKET_NAME}
-        - arn:aws:s3:::${self:provider.environment.RECEIPT_BUCKET_NAME}
     # Permissions for SES (sending emails)
     - Effect: Allow
       Action:
         - ses:SendEmail
         - ses:SendRawEmail
-      Resource: arn:aws:ses:${self:provider.region}:*:identity/${self:provider.environment.SES_SENDER_EMAIL}
-################
+      Resource: arn:aws:ses:${self:provider.region}:194722423385:identity/*
 #   RESOURCES  #
 ################
 resources:
@@ -446,7 +443,7 @@ functions:
     handler: dist/src/handler.handleNotifications
     events:
       - schedule: 
-          rate: cron(00 12 * * ? *)  # Runs daily at 12:00 PM UTC
+          rate: cron(49 14 * * ? *)  # Runs daily at 12:00 PM UTC
           enabled: true
     environment:
       SES_SENDER_EMAIL: ${self:provider.environment.SES_SENDER_EMAIL}  # SES sender email for notifications
