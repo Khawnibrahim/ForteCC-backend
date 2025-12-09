@@ -303,6 +303,12 @@ export class CardMappingService {
           updates[key] = {S: item[key]}; // Use `key` directly
         }),
     );
+    // Non-unique fields we still allow patching
+    ['company', 'approver'].forEach((key) => {
+      if (item[key]) {
+        updates[key] = {S: item[key]};
+      }
+    });
     return await this.repository.patchItem(
       'Credit_Card_Mappings',
       'mapping_id',
