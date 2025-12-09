@@ -4,6 +4,7 @@ service: accounting-ccp-infra
 
 provider:
   name: aws
+  profile: [846365041524_AdministratorAccess]
   runtime: nodejs18.x
   region: us-east-1
   stackName: stack-accounting-ccp
@@ -266,6 +267,8 @@ resources:
           - AttributeName: cost_code
             KeyType: HASH
         BillingMode: PAY_PER_REQUEST
+        StreamSpecification:
+          StreamViewType: NEW_AND_OLD_IMAGES
 
     JobSiteTable:
       Type: AWS::DynamoDB::Table
@@ -387,6 +390,21 @@ functions:
     environment:
       CREDIT_CARD_MAPPINGS_TABLE: ${self:provider.environment.CREDIT_CARD_MAPPINGS_TABLE}
       TRANSACTIONS_TABLE: ${self:provider.environment.TRANSACTIONS_TABLE} # Table to update
+    timeout: 30 # Increased timeout for stream processing
+
+  # Lambda for listening to DynamoDB stream events (changes on CostCode_GLAccounts_table triggers: updates to Job_Site_table)
+  processCostCodeChanges:
+    handler: dist/src/handler.handleCostCodeDynamoDBStream
+    events:
+      - stream:
+          type: dynamodb
+          arn: !GetAtt CostCodeGLAccountsTable.StreamArn
+          batchSize: 1 # Process one record at a time
+          startingPosition: LATEST # Process only new records
+          enabled: true
+    environment:
+      COSTCODE_GLACCOUNTS_TABLE: ${self:provider.environment.COSTCODE_GLACCOUNTS_TABLE}
+      JOB_SITE_TABLE: ${self:provider.environment.JOB_SITE_TABLE} # Table to update
     timeout: 30 # Increased timeout for stream processing
  
   # lambda for processessing receipts from s3 - listen to events on s3
