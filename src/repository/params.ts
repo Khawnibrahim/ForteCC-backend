@@ -333,6 +333,30 @@ export const DynamoDeleteParams = (
   },
 });
 
+/**
+ * Generates parameters for setting cost_codes array on a job.
+ * 
+ * @param jobNo - The job number (primary key)
+ * @param costCodes - Array of cost codes to set
+ * @returns UpdateItemCommandInput for setting cost_codes on Job_Site table
+ */
+export const DynamoSetCostCodesForJobParams = (
+  jobNo: string,
+  costCodes: string[],
+): UpdateItemCommandInput => {
+  const costCodeList = costCodes.map(code => ({ S: code }));
+  return {
+    TableName: process.env.JOB_SITE_TABLE || 'Job_Site',
+    Key: {
+      job_no: { S: jobNo },
+    },
+    UpdateExpression: 'SET cost_codes = :cost_codes',
+    ExpressionAttributeValues: {
+      ':cost_codes': { L: costCodeList },
+    },
+  };
+};
+
 // export const DynamoPatchParams = (
 //   keyName: string,
 //   keyValue: string,

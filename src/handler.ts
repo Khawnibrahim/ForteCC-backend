@@ -286,6 +286,55 @@ export const handleMappingsDynamoDBStream = async (event: any): Promise<void> =>
   }
 };
 
+/**
+ * Lambda handler for processing CostCode_GLAccounts DynamoDB stream events.
+ * When cost codes are created/updated/deleted, automatically syncs cost_codes array in Job_Site table.
+ *
+ * @param event The DynamoDB Streams event data received by the Lambda function.
+ * @returns A Promise that resolves when the processing is complete.
+ */
+export const handleCostCodeDynamoDBStream = async (event: any): Promise<void> => {
+  try {
+    console.log('🚀 handleCostCodeDynamoDBStream triggered');
+    console.log('📋 Full event:', JSON.stringify(event, null, 2));
+
+    const record = event.Records[0];
+    if (!record) {
+      console.error('❌ No DynamoDB record found in event');
+      return;
+    }
+
+    console.log('📝 Processing record:', {
+      eventName: record.eventName,
+      eventID: record.eventID,
+      eventVersion: record.eventVersion,
+      eventSource: record.eventSource,
+      awsRegion: record.awsRegion,
+      dynamodb: {
+        ApproximateCreationDateTime: record.dynamodb.ApproximateCreationDateTime,
+        Keys: record.dynamodb.Keys,
+        NewImage: record.dynamodb.NewImage,
+        OldImage: record.dynamodb.OldImage,
+        SequenceNumber: record.dynamodb.SequenceNumber,
+        SizeBytes: record.dynamodb.SizeBytes,
+        StreamViewType: record.dynamodb.StreamViewType,
+      },
+    });
+
+    await costCodeService.manageDynamodbStream(
+      record.dynamodb.OldImage,
+      record.dynamodb.NewImage,
+      record.eventName,
+    );
+
+    console.log('✅ handleCostCodeDynamoDBStream completed successfully');
+  } catch (err) {
+    console.error('❌ Error processing CostCode DynamoDB Stream:', err);
+    console.error('❌ Error stack:', err.stack);
+    throw err; // Re-throw to ensure Lambda marks the invocation as failed
+  }
+};
+
 
 // add data to transactions table
 export const patchTransactionsHandler = async (

@@ -4,7 +4,6 @@ service: accounting-ccp-infra
 
 provider:
   name: aws
-  profile: [846365041524_AdministratorAccess]
   runtime: nodejs18.x
   region: us-east-1
   stackName: stack-accounting-ccp

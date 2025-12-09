@@ -302,20 +302,25 @@ export interface ICardMappingService {
    * @returns A Promise that resolves when the processing is complete.
    */
   patchCardMappingTable(mappingId: any, item: any): Promise<UpdateItemCommandOutput>;
-  addAttributeToTransactions(userName: string, email: string, cardNo: string, company: string): Promise<any>;
+  addAttributeToTransactions(
+    userName: string,
+    email: string,
+    cardNo: string,
+    company: string,
+  ): Promise<any>;
   processCardMappingUpdate(
     newUserName: string,
     newEmail: string,
     newCardNo: string,
     oldCardNo: string,
     changedAttributes: string[],
-    newCompany: string
+    newCompany: string,
   ): Promise<any>;
   updateTransactionsWithUserNameEmail(
     cardNo: string,
     userName: string,
     email: string,
-    company: string
+    company: string,
   ): Promise<void>;
   removeUserNameFromCard(cardNo: string): Promise<void>;
   manageDynamodbStream(oldImage: any, newImage: any, record: any): Promise<void>;
@@ -328,16 +333,41 @@ export interface ICardMappingService {
  * Service for handling CSV file processing.
  */
 export interface ICostCodeService {
-  
   /**
    * Populates the CostCodeTable.
    *
    * @param record - The item to be put.
    * @returns A Promise that resolves when the processing is complete.
    */
-  populateCostCodeTable(item: any): Promise<PutItemCommandOutput>;
-  deleteCostCodeTable(mappingId: string): Promise<UpdateItemCommandOutput>;
-  patchCostCodeTable(mappingId: string, body: any): Promise<any>;
+  populateCostCodeTable(item: any): Promise<any>;
+
+  /**
+   * Deletes a cost code from the CostCodeTable.
+   *
+   * @param mappingId - The cost code to delete.
+   * @returns A Promise that resolves when the deletion is complete.
+   */
+  deleteCostCodeTable(mappingId: string): Promise<any>;
+
+  /**
+   * Patches/updates a cost code in the CostCodeTable.
+   *
+   * @param mappingId - The cost code to update.
+   * @param item - The fields to update.
+   * @returns A Promise that resolves when the update is complete.
+   */
+  patchCostCodeTable(mappingId: any, item: any): Promise<any>;
+
+  /**
+   * Manages DynamoDB stream events for CostCode_GLAccounts table.
+   * Automatically syncs cost_codes array in Job_Site table when cost codes change.
+   *
+   * @param oldImage - The old image from DynamoDB stream (before change).
+   * @param newImage - The new image from DynamoDB stream (after change).
+   * @param eventName - The event type: INSERT, MODIFY, or REMOVE.
+   * @returns A Promise that resolves when the processing is complete.
+   */
+  manageDynamodbStream(oldImage?: any, newImage?: any, eventName?: string): Promise<void>;
 }
 
 /**
@@ -507,9 +537,9 @@ export interface IRepository {
   retrieveReceipt(key: any): Promise<any>;
   updateTransactionsWithUserName(transactions: any, item: any): Promise<any>;
   removeAttr(tableName: string, idType: string, id: string, removeAttrs: string[]);
-  scanItemsWithRange(params: any): Promise<any>
+  scanItemsWithRange(params: any): Promise<any>;
   removeItem(tableName: string, idType: string, id: string): Promise<UpdateItemCommandOutput>;
-  
+
   /**
    * Lists objects in S3 bucket with the specified prefix.
    *
@@ -517,6 +547,23 @@ export interface IRepository {
    * @returns A Promise that resolves to the list of S3 objects.
    */
   listS3Objects(prefix: string): Promise<any>;
+
+  /**
+   * Gets a job from Job_Site table by job_no.
+   *
+   * @param jobNo - The job number (primary key)
+   * @returns A Promise that resolves to the job item or null if not found
+   */
+  getJob(jobNo: string): Promise<any>;
+
+  /**
+   * Updates the cost_codes array for a job in Job_Site table.
+   *
+   * @param jobNo - The job number (primary key)
+   * @param costCodes - Array of cost codes to set
+   * @returns A Promise that resolves to the update result
+   */
+  updateJobCostCodes(jobNo: string, costCodes: string[]): Promise<UpdateItemCommandOutput>;
 }
 
 /**

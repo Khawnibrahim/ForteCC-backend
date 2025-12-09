@@ -22,6 +22,8 @@ import {
   BatchGetItemCommand,
   DeleteItemCommand, 
   DeleteItemCommandOutput,
+  GetItemCommand,
+  UpdateItemCommand,
 } from '@aws-sdk/client-dynamodb'; // Import the BatchWriteItemCommand
 import {
   S3Params,
@@ -36,6 +38,7 @@ import {
   DynamoRemoveParams,
   DynamoDeleteParams,
   DynamoParamsPendingReceipts,
+  DynamoSetCostCodesForJobParams,
 } from './params';
 import {unmarshall} from '@aws-sdk/util-dynamodb';
 
@@ -456,6 +459,49 @@ async copyObject(sourceKey: string, destinationKey: string): Promise<void> {
     catch (err) {
       throw new Error(`Error while scanning items: ${err.message}`);
     }
-  }  
+  }
+
+  /**
+   * Gets a job from Job_Site table by job_no.
+   *
+   * @param jobNo - The job number (primary key)
+   * @returns A Promise that resolves to the job item or null if not found
+   */
+  async getJob(jobNo: string): Promise<any> {
+    try {
+      const params = {
+        TableName: process.env.JOB_SITE_TABLE || 'Job_Site',
+        Key: {
+          job_no: { S: jobNo },
+        },
+      };
+      const command = new GetItemCommand(params);
+      const result = await this.dynamoClient.send(command);
+      if (result.Item) {
+        return unmarshall(result.Item);
+      }
+      return null;
+    } catch (err) {
+      throw new Error(`Error while getting job: ${err.message}`);
+    }
+  }
+
+  /**
+   * Updates the cost_codes array for a job in Job_Site table.
+   *
+   * @param jobNo - The job number (primary key)
+   * @param costCodes - Array of cost codes to set
+   * @returns A Promise that resolves to the update result
+   */
+  async updateJobCostCodes(jobNo: string, costCodes: string[]): Promise<UpdateItemCommandOutput> {
+    try {
+      const params = DynamoSetCostCodesForJobParams(jobNo, costCodes);
+      const command = new UpdateItemCommand(params);
+      console.info(`Updating cost_codes for job: ${jobNo}...`);
+      return await this.dynamoClient.send(command);
+    } catch (err) {
+      throw new Error(`Error while updating job cost codes: ${err.message}`);
+    }
+  }
 
 }
