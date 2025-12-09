@@ -65,7 +65,6 @@ export const processReceipts = async (event: any): Promise<any> => {
       // process the pending receipt
       const patchItem = await pendingReceiptsService.patchTransactions(receiptId, objectKey);
       return patchItem;
-
     } else {
       console.log('objectKey in processReceipts:', objectKey);
       const transactionId = objectKey.split('_')[0];
@@ -89,12 +88,12 @@ export const listS3ObjectsByEmailHandler = async (
   let body: any;
   try {
     console.log('🚀 listS3ObjectsByEmailHandler triggered');
-    console.log("📋 Full event:", JSON.stringify(event, null, 2));
-    if (typeof event.body === "string") {
-        body = JSON.parse(event.body);
-      } else {
-        body = event.body; // already an object
-      }
+    console.log('📋 Full event:', JSON.stringify(event, null, 2));
+    if (typeof event.body === 'string') {
+      body = JSON.parse(event.body);
+    } else {
+      body = event.body; // already an object
+    }
     console.log('body in listS3ObjectsByEmailHandler:', JSON.stringify(body));
     const email = body.path;
     if (!email) {
@@ -102,16 +101,20 @@ export const listS3ObjectsByEmailHandler = async (
     }
     console.log(`📧 Listing S3 objects for email: ${email}`);
     let result = await s3ListService.listObjectsByEmail(email);
-    
-    console.log(`✅ Successfully listed ${result.Contents?.length || result.totalObjects || 0} objects for email: ${email}`);
+
+    console.log(
+      `✅ Successfully listed ${
+        result.Contents?.length || result.totalObjects || 0
+      } objects for email: ${email}`,
+    );
     return createSuccessResponse(200, result);
   } catch (err) {
     console.error('❌ Error listing S3 objects by email:', err);
-    
+
     if (err instanceof ValidationError) {
       return createErrorResponse(400, err.message);
     }
-    
+
     return createErrorResponse(500, 'Internal Server Error');
   }
 };
@@ -335,7 +338,6 @@ export const handleCostCodeDynamoDBStream = async (event: any): Promise<void> =>
   }
 };
 
-
 // add data to transactions table
 export const patchTransactionsHandler = async (
   event: APIGatewayProxyEvent,
@@ -352,8 +354,6 @@ export const patchTransactionsHandler = async (
     return createErrorResponse(500, err.message);
   }
 };
-
-
 
 export const associatePendingReceipts = async (
   event: APIGatewayProxyEvent,
@@ -381,7 +381,6 @@ export const associatePendingReceipts = async (
     return createErrorResponse(500, err.message);
   }
 };
-
 
 export const filterTransactionsHandler = async (
   event: APIGatewayProxyEvent,
@@ -556,9 +555,9 @@ export const costCodeMappingsHandler = async (
       if (!job_no) {
         job_no = [];
       }
-      console.log("cost_code in costCodeMappingsHandler:", cost_code);
-      console.log("gl_account in costCodeMappingsHandler:", gl_account);
-      console.log("job_no in costCodeMappingsHandler:", job_no);
+      console.log('cost_code in costCodeMappingsHandler:', cost_code);
+      console.log('gl_account in costCodeMappingsHandler:', gl_account);
+      console.log('job_no in costCodeMappingsHandler:', job_no);
       const item = {cost_code, gl_account, job_no};
       console.log('result in costCodeMappingsHandler:', item);
       const result = await costCodeService.populateCostCodeTable(item);
