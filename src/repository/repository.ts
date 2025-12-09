@@ -493,9 +493,13 @@ export class Repository {
     try {
       const params = DynamoSetCostCodesForJobParams(jobNo, costCodes);
       const command = new UpdateItemCommand(params);
-      console.info(`Updating cost_codes for job: ${jobNo}...`);
+      console.info(`Updating cost_codes for job: "${jobNo}"...`);
       return await this.dynamoClient.send(command);
-    } catch (err) {
+    } catch (err: any) {
+      // Handle ConditionalCheckFailedException (job doesn't exist)
+      if (err.name === 'ConditionalCheckFailedException') {
+        throw new Error(`Job "${jobNo}" does not exist. Cannot update cost_codes.`);
+      }
       throw new Error(`Error while updating job cost codes: ${err.message}`);
     }
   }

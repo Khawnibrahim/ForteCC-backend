@@ -75,12 +75,15 @@ export class CostCodeService implements ICostCodeService {
 
   /**
    * Extracts job_no array from DynamoDB stream image
+   * Normalizes job numbers by trimming whitespace to avoid lookup mismatches
    */
   private extractJobNos(image: any): string[] {
     if (!image || !image.job_no) return [];
     const jobNoAttr = image.job_no;
     if (jobNoAttr.L && Array.isArray(jobNoAttr.L)) {
-      return jobNoAttr.L.map((item: any) => item.S).filter(Boolean);
+      return jobNoAttr.L.map((item: any) => item.S)
+        .filter(Boolean)
+        .map((jobNo: string) => jobNo.trim()); // Normalize whitespace
     }
     return [];
   }
@@ -98,21 +101,43 @@ export class CostCodeService implements ICostCodeService {
    */
   private async addCostCodeToJob(jobNo: string, costCode: string): Promise<void> {
     try {
-      const job = await this.repository.getJob(jobNo);
-      const currentCostCodes = job?.cost_codes || [];
+      // Normalize job number (trim whitespace/tabs to match DB format)
+      const normalizedJobNo = jobNo.trim();
+      console.log(`🔍 Looking up job: "${normalizedJobNo}" (original: "${jobNo}")`);
+
+      const job = await this.repository.getJob(normalizedJobNo);
+
+      // If job doesn't exist, skip (don't create incomplete job records)
+      if (!job) {
+        console.log(
+          `⚠️ Job "${normalizedJobNo}" does not exist in Job_Site table. Skipping cost code addition.`,
+        );
+        console.log(`   This prevents creating duplicate/incomplete job records.`);
+        return;
+      }
+
+      const currentCostCodes = job.cost_codes || [];
+      console.log(`📋 Current cost_codes for job "${normalizedJobNo}":`, currentCostCodes);
 
       // Check if cost code already exists
       if (currentCostCodes.includes(costCode)) {
-        console.log(`Cost code ${costCode} already exists in job ${jobNo}, skipping.`);
+        console.log(`Cost code ${costCode} already exists in job ${normalizedJobNo}, skipping.`);
         return;
       }
 
       // Add cost code to the array
       const updatedCostCodes = [...currentCostCodes, costCode];
-      await this.repository.updateJobCostCodes(jobNo, updatedCostCodes);
-      console.log(`✅ Added cost code ${costCode} to job ${jobNo}`);
+      console.log(`🔄 Patching job "${normalizedJobNo}" with cost_codes:`, updatedCostCodes);
+
+      // Use patchItem to update the existing job (simpler and consistent with rest of codebase)
+      const updates: Record<string, AttributeValue> = {
+        cost_codes: {L: updatedCostCodes.map((code) => ({S: code}))},
+      };
+      await this.repository.patchItem('Job_Site', 'job_no', normalizedJobNo, updates);
+      console.log(`✅ Added cost code ${costCode} to job ${normalizedJobNo}`);
     } catch (err) {
       console.error(`❌ Error adding cost code ${costCode} to job ${jobNo}:`, err.message);
+      console.error(`   Error details:`, err);
       // Continue processing other jobs even if one fails
     }
   }
@@ -122,9 +147,11 @@ export class CostCodeService implements ICostCodeService {
    */
   private async removeCostCodeFromJob(jobNo: string, costCode: string): Promise<void> {
     try {
-      const job = await this.repository.getJob(jobNo);
+      // Normalize job number (trim whitespace/tabs to match DB format)
+      const normalizedJobNo = jobNo.trim();
+      const job = await this.repository.getJob(normalizedJobNo);
       if (!job) {
-        console.log(`Job ${jobNo} not found, skipping removal.`);
+        console.log(`Job "${normalizedJobNo}" not found, skipping removal.`);
         return;
       }
 
@@ -133,10 +160,14 @@ export class CostCodeService implements ICostCodeService {
 
       // Only update if there was a change
       if (updatedCostCodes.length !== currentCostCodes.length) {
-        await this.repository.updateJobCostCodes(jobNo, updatedCostCodes);
-        console.log(`✅ Removed cost code ${costCode} from job ${jobNo}`);
+        // Use patchItem to update the existing job
+        const updates: Record<string, AttributeValue> = {
+          cost_codes: {L: updatedCostCodes.map((code) => ({S: code}))},
+        };
+        await this.repository.patchItem('Job_Site', 'job_no', normalizedJobNo, updates);
+        console.log(`✅ Removed cost code ${costCode} from job ${normalizedJobNo}`);
       } else {
-        console.log(`Cost code ${costCode} not found in job ${jobNo}, skipping.`);
+        console.log(`Cost code ${costCode} not found in job ${normalizedJobNo}, skipping.`);
       }
     } catch (err) {
       console.error(`❌ Error removing cost code ${costCode} from job ${jobNo}:`, err.message);

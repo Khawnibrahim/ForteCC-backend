@@ -334,6 +334,7 @@ export const DynamoDeleteParams = (
 
 /**
  * Generates parameters for setting cost_codes array on a job.
+ * Uses ConditionExpression to ensure the job exists - prevents creating new items.
  *
  * @param jobNo - The job number (primary key)
  * @param costCodes - Array of cost codes to set
@@ -353,6 +354,9 @@ export const DynamoSetCostCodesForJobParams = (
     ExpressionAttributeValues: {
       ':cost_codes': {L: costCodeList},
     },
+    // ConditionExpression: Only update if job exists - prevents creating new items
+    // This will throw ConditionalCheckFailedException if job_no doesn't exist
+    ConditionExpression: 'attribute_exists(job_no)',
   };
 };
 
