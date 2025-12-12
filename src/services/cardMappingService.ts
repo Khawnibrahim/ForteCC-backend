@@ -37,7 +37,12 @@ export class CardMappingService {
     return await this.repository.queryItemsWithIndex(queryParams);
   }
 
-  async addAttributeToTransactions(userName: string, email: string, cardNo: string, company: string): Promise<void> {
+  async addAttributeToTransactions(
+    userName: string,
+    email: string,
+    cardNo: string,
+    company: string,
+  ): Promise<void> {
     const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
     console.log('transactions', transactions);
     const updatePromises = [];
@@ -71,19 +76,19 @@ export class CardMappingService {
   }
 
   /**
-   * 
-   * @param oldImage 
-   * @param newImage 
-   * @param eventName 
+   *
+   * @param oldImage
+   * @param newImage
+   * @param eventName
    * changes are in Card_Mappings table {add new records, deleted item}, so we need to update the transactions table
-   * @returns 
+   * @returns
    */
   async manageDynamodbStream(oldImage?: any, newImage?: any, eventName?: string): Promise<void> {
-  const newUserName = newImage?.user_name?.S ?? '';
-  const newEmail    = newImage?.email?.S     ?? '';
-  const newCardNo   = newImage?.card_no?.S   ?? null;
-  const newCompany  = newImage?.company?.S   ?? '';
-  const oldCardNo   = oldImage?.card_no?.S   ?? null;
+    const newUserName = newImage?.user_name?.S ?? '';
+    const newEmail = newImage?.email?.S ?? '';
+    const newCardNo = newImage?.card_no?.S ?? null;
+    const newCompany = newImage?.company?.S ?? '';
+    const oldCardNo = oldImage?.card_no?.S ?? null;
     switch (eventName) {
       // if the event is an INSERT, add the user_name to the transactions
       case 'INSERT':
@@ -105,7 +110,7 @@ export class CardMappingService {
           newCardNo,
           oldCardNo,
           changedAttributes,
-          newCompany
+          newCompany,
         );
         break;
       // if the event is a REMOVE, remove user_name, email, and company from all transactions with this card_no
@@ -137,10 +142,12 @@ export class CardMappingService {
     const updatePromises = transactions.Items.map((transaction) => {
       // if the transactions isReviewed is true, we don't update the user_name and email
       if (transaction.isReviewed.N === '1') {
-        console.log(`Skipping transaction ${transaction.transaction_id.S} as it is already reviewed.`);
+        console.log(
+          `Skipping transaction ${transaction.transaction_id.S} as it is already reviewed.`,
+        );
         return Promise.resolve();
       }
-      
+
       const transactionId = transaction.transaction_id.S;
       const updateData: Record<string, {S: string}> = {};
       // Prepare the update data based on the provided userName and email
@@ -167,11 +174,14 @@ export class CardMappingService {
     const transactions = await this.fetchTransactionsByCreditCardNo(cardNo);
     const removePromises = transactions.Items.map((transaction) =>
       // if the transactions isReviewed is true, we don't remove the user_name and email
-      transaction.isReviewed.N === '1' ? Promise.resolve() : this.repository.removeAttr('Transactions', 'transaction_id', transaction.transaction_id.S, [
-        'user_name',
-        'email',
-        'company',
-      ]),
+      transaction.isReviewed.N === '1'
+        ? Promise.resolve()
+        : this.repository.removeAttr(
+            'Transactions',
+            'transaction_id',
+            transaction.transaction_id.S,
+            ['user_name', 'email', 'company'],
+          ),
     );
     await Promise.all(removePromises);
     console.log(`✅ Successfully removed user attributes from transactions`);
@@ -205,8 +215,7 @@ export class CardMappingService {
     } else if (changedAttributes.includes('company')) {
       // if only company is updated, we update the transactions with the new company with user_name and email if its given
       await this.updateTransactionsWithUserNameEmail(oldCardNo, newUserName, newEmail, newCompany);
-    }
-    else {
+    } else {
       console.log('⚠️ No relevant changes detected. Skipping update.');
     }
   }
@@ -303,6 +312,12 @@ export class CardMappingService {
           updates[key] = {S: item[key]}; // Use `key` directly
         }),
     );
+    // Non-unique fields we still allow patching
+    ['company', 'approver'].forEach((key) => {
+      if (item[key]) {
+        updates[key] = {S: item[key]};
+      }
+    });
     return await this.repository.patchItem(
       'Credit_Card_Mappings',
       'mapping_id',
@@ -342,7 +357,6 @@ export class CardMappingService {
   //   }
   // }
 
-
   async deleteCardMappingTable(mappingId: string): Promise<any> {
     if (!mappingId) {
       throw new Error('Mapping ID is required to delete a record.');
@@ -350,5 +364,4 @@ export class CardMappingService {
     console.info(`Deleting mapping with ID: ${mappingId}`);
     return await this.repository.removeItem('Credit_Card_Mappings', 'mapping_id', mappingId);
   }
-
 }

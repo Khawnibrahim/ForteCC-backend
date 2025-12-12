@@ -11,7 +11,15 @@ import {
   IScanCommandFactory,
   IRemoveItemCommandFactory,
 } from '../interfaces';
-import {S3Client, PutObjectOutput, GetObjectOutput, ListObjectsV2CommandOutput, ListObjectsV2Command, CopyObjectCommand, DeleteObjectCommand} from '@aws-sdk/client-s3';
+import {
+  S3Client,
+  PutObjectOutput,
+  GetObjectOutput,
+  ListObjectsV2CommandOutput,
+  ListObjectsV2Command,
+  CopyObjectCommand,
+  DeleteObjectCommand,
+} from '@aws-sdk/client-s3';
 import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
 import {
   DynamoDBClient,
@@ -20,8 +28,10 @@ import {
   QueryCommandInput,
   AttributeValue,
   BatchGetItemCommand,
-  DeleteItemCommand, 
+  DeleteItemCommand,
   DeleteItemCommandOutput,
+  GetItemCommand,
+  UpdateItemCommand,
 } from '@aws-sdk/client-dynamodb'; // Import the BatchWriteItemCommand
 import {
   S3Params,
@@ -36,6 +46,7 @@ import {
   DynamoRemoveParams,
   DynamoDeleteParams,
   DynamoParamsPendingReceipts,
+  DynamoSetCostCodesForJobParams,
 } from './params';
 import {unmarshall} from '@aws-sdk/util-dynamodb';
 
@@ -108,19 +119,19 @@ export class Repository {
   async listS3Objects(prefix: string): Promise<ListObjectsV2CommandOutput> {
     try {
       console.log(`🔍 Listing S3 objects with prefix: ${prefix}`);
-      
+
       const params = {
         Bucket: process.env.BUCKET_NAME,
         Prefix: prefix,
         MaxKeys: 1000, // Limit to 1000 objects per request
       };
-      
+
       const command = new ListObjectsV2Command(params);
       console.info(`Listing objects from S3 bucket: ${process.env.BUCKET_NAME}`);
-      
+
       const result = await this.s3Client.send(command);
       console.log(`✅ Found ${result.Contents?.length || 0} objects with prefix: ${prefix}`);
-      
+
       return result;
     } catch (error) {
       console.error(`❌ Error listing S3 objects with prefix ${prefix}:`, error);
@@ -147,32 +158,28 @@ export class Repository {
     }
   }
 
+  /**
+   * Copies an object within S3.
+   *
+   * @param sourceKey - The key of the source object.
+   * @param destinationKey - The key of the destination object.
+   * @returns A Promise that resolves when the copy operation is complete.
+   */
 
-/**
- * Copies an object within S3.
- *
- * @param sourceKey - The key of the source object.
- * @param destinationKey - The key of the destination object.
- * @returns A Promise that resolves when the copy operation is complete.
- */
-
-async copyObject(sourceKey: string, destinationKey: string): Promise<void> {
-  try {
-    const params = {
-      Bucket: process.env.BUCKET_NAME,
-      CopySource: `${process.env.BUCKET_NAME}/${sourceKey}`,
-      Key: destinationKey,
-    };
-    const command = new CopyObjectCommand(params);
-    console.info(`copying the object from ${sourceKey} to ${destinationKey}...`);
-    await this.s3Client.send(command);
-  } catch (err) {
-    throw new Error(`Error while trying to copy object: ${err.message}`);
+  async copyObject(sourceKey: string, destinationKey: string): Promise<void> {
+    try {
+      const params = {
+        Bucket: process.env.BUCKET_NAME,
+        CopySource: `${process.env.BUCKET_NAME}/${sourceKey}`,
+        Key: destinationKey,
+      };
+      const command = new CopyObjectCommand(params);
+      console.info(`copying the object from ${sourceKey} to ${destinationKey}...`);
+      await this.s3Client.send(command);
+    } catch (err) {
+      throw new Error(`Error while trying to copy object: ${err.message}`);
+    }
   }
-}
-
-
-
 
   /**
    * Writes an item to DynamoDB.
@@ -214,7 +221,7 @@ async copyObject(sourceKey: string, destinationKey: string): Promise<void> {
     }
   }
 
-   /**
+  /**
    * Writes an item to DynamoDB.
    *
    * @param {any} item - The item to write to DynamoDB.
@@ -234,7 +241,7 @@ async copyObject(sourceKey: string, destinationKey: string): Promise<void> {
     }
   }
 
-   /**
+  /**
    * Writes an item to DynamoDB.
    *
    * @param {any} item - The item to write to DynamoDB.
@@ -254,7 +261,6 @@ async copyObject(sourceKey: string, destinationKey: string): Promise<void> {
     }
   }
 
-
   /**
    * Partially updates an item in DynamoDB (patch operation).
    *
@@ -272,7 +278,7 @@ async copyObject(sourceKey: string, destinationKey: string): Promise<void> {
       // Generate DynamoDB UpdateItemCommandInput parameters for patching
       console.log('Updates', updates);
       const params = DynamoPatchParams(tableName, idType, id, updates);
-      console.log('params', );
+      console.log('params');
       if (Object.keys(updates).length === 0) {
         console.info('No fields to update');
         return;
@@ -295,30 +301,29 @@ async copyObject(sourceKey: string, destinationKey: string): Promise<void> {
     } catch (err) {}
   }
 
-   /**
+  /**
    * Removes an item from DynamoDB.
    * 'Credit_Card_Mappings', 'mapping_id', mappingId
    *
    * @returns {Promise<UpdateItemCommandOutput>} - A Promise that resolves to the removal result.
    */
-  
-  async removeItem(
-  tableName: string,
-  keyName: string,    // e.g., 'mappingId'
-  keyValue: string
-): Promise<DeleteItemCommandOutput> {
-  try {
-    const params = DynamoDeleteParams(tableName, keyName, keyValue);
-    console.log('params', params);
-    const command = new DeleteItemCommand(params); // or use your factory if you have one
-    console.log('command', command);
-    console.info(`Deleting item with ${keyName}: ${keyValue}...`);
-    return await this.dynamoClient.send(command);
-  } catch (err: any) {
-    throw new Error(`Error while trying to delete item: ${err.message}`);
-  }
-}
 
+  async removeItem(
+    tableName: string,
+    keyName: string, // e.g., 'mappingId'
+    keyValue: string,
+  ): Promise<DeleteItemCommandOutput> {
+    try {
+      const params = DynamoDeleteParams(tableName, keyName, keyValue);
+      console.log('params', params);
+      const command = new DeleteItemCommand(params); // or use your factory if you have one
+      console.log('command', command);
+      console.info(`Deleting item with ${keyName}: ${keyValue}...`);
+      return await this.dynamoClient.send(command);
+    } catch (err: any) {
+      throw new Error(`Error while trying to delete item: ${err.message}`);
+    }
+  }
 
   /**
    * Writes a batch of items to DynamoDB.
@@ -370,7 +375,7 @@ async copyObject(sourceKey: string, destinationKey: string): Promise<void> {
     }
   }
 
-/**
+  /**
    * Scans the Credit_Card_Mappings table for records with card_no in the provided list.
    *
    * @param {string[]} cardNos - An array of card numbers to search for in the table.
@@ -392,11 +397,6 @@ async copyObject(sourceKey: string, destinationKey: string): Promise<void> {
       throw new Error(`Error while scanning Credit_Card_Mappings: ${err.message}`);
     }
   }
-
-
-
-
-
 
   /**
    * Queries items with index from DynamoDB.
@@ -452,10 +452,55 @@ async copyObject(sourceKey: string, destinationKey: string): Promise<void> {
       console.log('command', command);
       console.info(`Scanning items...`);
       return await this.dynamoClient.send(command); // Send the scan command
-    }
-    catch (err) {
+    } catch (err) {
       throw new Error(`Error while scanning items: ${err.message}`);
     }
-  }  
+  }
 
+  /**
+   * Gets a job from Job_Site table by job_no.
+   *
+   * @param jobNo - The job number (primary key)
+   * @returns A Promise that resolves to the job item or null if not found
+   */
+  async getJob(jobNo: string): Promise<any> {
+    try {
+      const params = {
+        TableName: process.env.JOB_SITE_TABLE || 'Job_Site',
+        Key: {
+          job_no: {S: jobNo},
+        },
+      };
+      const command = new GetItemCommand(params);
+      const result = await this.dynamoClient.send(command);
+      if (result.Item) {
+        return unmarshall(result.Item);
+      }
+      return null;
+    } catch (err) {
+      throw new Error(`Error while getting job: ${err.message}`);
+    }
+  }
+
+  /**
+   * Updates the cost_codes array for a job in Job_Site table.
+   *
+   * @param jobNo - The job number (primary key)
+   * @param costCodes - Array of cost codes to set
+   * @returns A Promise that resolves to the update result
+   */
+  async updateJobCostCodes(jobNo: string, costCodes: string[]): Promise<UpdateItemCommandOutput> {
+    try {
+      const params = DynamoSetCostCodesForJobParams(jobNo, costCodes);
+      const command = new UpdateItemCommand(params);
+      console.info(`Updating cost_codes for job: "${jobNo}"...`);
+      return await this.dynamoClient.send(command);
+    } catch (err: any) {
+      // Handle ConditionalCheckFailedException (job doesn't exist)
+      if (err.name === 'ConditionalCheckFailedException') {
+        throw new Error(`Job "${jobNo}" does not exist. Cannot update cost_codes.`);
+      }
+      throw new Error(`Error while updating job cost codes: ${err.message}`);
+    }
+  }
 }

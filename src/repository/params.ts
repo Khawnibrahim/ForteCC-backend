@@ -321,17 +321,44 @@ export const DynamoRemoveParams = (
   };
 };
 
-
 export const DynamoDeleteParams = (
   tableName: string,
   keyName: string,
-  keyValue: string
+  keyValue: string,
 ): DeleteItemCommandInput => ({
   TableName: tableName,
   Key: {
-    [keyName]: { S: keyValue },
+    [keyName]: {S: keyValue},
   },
 });
+
+/**
+ * Generates parameters for setting cost_codes array on a job.
+ * Uses ConditionExpression to ensure the job exists - prevents creating new items.
+ *
+ * @param jobNo - The job number (primary key)
+ * @param costCodes - Array of cost codes to set
+ * @returns UpdateItemCommandInput for setting cost_codes on Job_Site table
+ */
+export const DynamoSetCostCodesForJobParams = (
+  jobNo: string,
+  costCodes: string[],
+): UpdateItemCommandInput => {
+  const costCodeList = costCodes.map((code) => ({S: code}));
+  return {
+    TableName: process.env.JOB_SITE_TABLE || 'Job_Site',
+    Key: {
+      job_no: {S: jobNo},
+    },
+    UpdateExpression: 'SET cost_codes = :cost_codes',
+    ExpressionAttributeValues: {
+      ':cost_codes': {L: costCodeList},
+    },
+    // ConditionExpression: Only update if job exists - prevents creating new items
+    // This will throw ConditionalCheckFailedException if job_no doesn't exist
+    ConditionExpression: 'attribute_exists(job_no)',
+  };
+};
 
 // export const DynamoPatchParams = (
 //   keyName: string,
